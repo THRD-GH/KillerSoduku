@@ -1,8 +1,8 @@
 import { CELLS, PEERS, bit, maskToDigit, popcount } from '../core/grid.ts';
-import { buildConstraints, propagatedCandidates } from '../core/solver.ts';
+import { buildConstraints } from '../core/solver.ts';
 import { nextStep } from '../core/techniques.ts';
 import type { Step } from '../core/techniques.ts';
-import { combosFor } from '../core/combos.ts';
+import { combosFor, findCombos } from '../core/combos.ts';
 import type { Cage, Puzzle, PuzzleId } from '../core/types.ts';
 import type { Settings } from './storage.ts';
 
@@ -350,13 +350,6 @@ export class Game {
     return targets.length;
   }
 
-  /** Candidates a strong solver can still justify from the answers placed. */
-  logicalCandidates(): Uint16Array | null {
-    const start = new Uint16Array(CELLS).fill(0b111111111);
-    for (let i = 0; i < CELLS; i++) if (this.values[i] !== 0) start[i] = bit(this.values[i]);
-    return propagatedCandidates(buildConstraints(this.puzzle.cages), start);
-  }
-
   /**
    * What a solver would do next from the answers currently on the board, so a
    * hint can explain itself instead of just filling a digit in silently.
@@ -412,15 +405,52 @@ export class Game {
   }
 
   /**
-   * Pencil in every candidate the solver can still justify, for each empty
-   * cell. One move, so a single undo takes the lot back.
+   * Pencil in the basic candidates for every empty cell: the digits not
+   * already placed in its row, column, box or cage, and still part of some
+   * way of making the cage's sum. One move, so a single undo takes the lot
+   * back.
    *
-   * Returns -1 if the grid contradicts itself — that means an entry is wrong,
+   * One pass, worked from placed digits only — never from other cells'
+   * marks, and never from the solver. The solver version left exactly one
+   * mark per cell on an untouched grid, and it was the answer: Fill solved
+   * five of six live puzzles outright. A pencil is not an oracle. Hints and
+   * the solve trace keep the full solver, where explaining is the point.
+   *
+   * Returns -1 if some empty cell has no digit left — an entry is wrong,
    * and filling from an impossible position would write nonsense.
    */
   fillAllCandidates(): number {
-    const candidates = this.logicalCandidates();
-    if (candidates === null) return -1;
+    /*
+     * What each cage still allows, the same for all its empty cells: the
+     * digits in some combination of the right count and remaining sum that
+     * avoids the digits the cage already holds. Every cell is in exactly
+     * one cage, so this covers the board.
+     */
+    const candidates = new Uint16Array(CELLS);
+    for (const cage of this.puzzle.cages) {
+      let placedMask = 0;
+      let placedSum = 0;
+      let empty = 0;
+      for (const c of cage.cells) {
+        if (this.values[c] === 0) empty += 1;
+        else {
+          placedMask |= bit(this.values[c]);
+          placedSum += this.values[c];
+        }
+      }
+      if (empty === 0) continue;
+      let allowed = 0;
+      for (const m of findCombos(empty, cage.sum - placedSum, 0, placedMask)) allowed |= m;
+      for (const c of cage.cells) if (this.values[c] === 0) candidates[c] = allowed;
+    }
+
+    for (let i = 0; i < CELLS; i++) {
+      if (this.values[i] !== 0) continue;
+      let mask = candidates[i];
+      for (const p of PEERS[i]) if (this.values[p] !== 0) mask &= ~bit(this.values[p]);
+      if (mask === 0) return -1;
+      candidates[i] = mask;
+    }
 
     const targets: number[] = [];
     for (let i = 0; i < CELLS; i++) {

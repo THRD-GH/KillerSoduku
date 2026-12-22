@@ -623,9 +623,14 @@ export class PlayScreen {
       this.afterMove();
       return;
     }
-    // No single answer, so the value is in the narrowed candidates.
+    // No single answer; pencil the basic marks so the explained technique
+    // has something on the board to work against.
     const filled = this.game.fillAllCandidates();
     this.game.hints++;
+    if (filled === -1) {
+      toast('The grid contradicts itself — an entry must be wrong. Try Check.');
+      return;
+    }
     toast(filled > 0 ? `Candidates updated in ${filled} cells` : 'Candidates already up to date');
     this.render();
     this.scheduleSave();
