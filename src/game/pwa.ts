@@ -6,7 +6,20 @@ export function registerServiceWorker(onUpdateReady?: () => void): void {
   if (!('serviceWorker' in navigator)) return;
   if (import.meta.env.DEV) return;
 
-  window.addEventListener('load', () => {
+  /*
+   * Startup awaits things now — the redirect check at the old address, the
+   * unpacking of carried games at the new one — so by the time this is
+   * called, the window's load event has usually been and gone, and a
+   * listener for it would simply never run. That cost moved players their
+   * offline copy. Registration is deferred to load only when load is still
+   * to come.
+   */
+  const whenLoaded = (go: () => void): void => {
+    if (document.readyState === 'complete') go();
+    else window.addEventListener('load', go, { once: true });
+  };
+
+  whenLoaded(() => {
     const base = import.meta.env.BASE_URL;
     const wasControlled = navigator.serviceWorker.controller !== null;
     let refreshing = false;
