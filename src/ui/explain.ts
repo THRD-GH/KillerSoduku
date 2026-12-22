@@ -33,25 +33,25 @@ const REASONS: Record<string, string> = {
   'cage combinations':
     'The cage total cannot be made with those digits, so they come out of its cells.',
   'locked candidates':
-    'Within a box the digit is confined to a single line — so it cannot appear elsewhere on that line. (Or the other way round: confined to one box within a line, it leaves the rest of the box.)',
+    'Within a box the digit is confined to a single line, so it cannot appear elsewhere on that line. (Or the other way round: confined to one box within a line, it leaves the rest of the box.)',
   'cage arc consistency':
-    'There is no way to fill the whole cage — distinct digits, correct total — that puts those digits in those cells.',
+    'The cage needs different digits that add up to its total. No way of filling it puts those digits in those cells.',
   'naked subset':
     'A few cells in a unit share only the same few candidates between them, so those digits are spoken for and leave the other cells.',
   'hidden subset':
     'A few digits in a unit can only go in the same few cells, so nothing else can go in them.',
   'cages sharing a unit':
-    'Two cages in the same row, column or box cannot want the same digits — and nor can three of them together. Each cage keeps only the ways of filling it that leave every other cage in that unit something, and what survives says what its cells can be. A 14 in two cells is 5+9 or 6+8, so an 11 beside it cannot be 5+6: that would leave the 14 nothing.',
+    'Two cages in the same row, column or box cannot want the same digits, and nor can three of them together. Each cage keeps only the ways of filling it that leave every other cage in that unit something, and what survives says what its cells can be. A 14 in two cells is 5+9 or 6+8, so an 11 beside it cannot be 5+6: that would leave the 14 nothing.',
   'cage locking':
-    'Every combination still open to this cage contains that digit, so the digit is somewhere inside the cage — and therefore nowhere else in the unit that holds it.',
+    'Every combination still open to this cage contains that digit, so the digit is somewhere inside the cage. It can be nowhere else in the unit that holds the cage.',
   'innies/outies (unit)':
-    'Every row, column and box totals 45. Take away the cages that sit wholly inside one, and the cells left over have a known total — which pins down what they can be.',
+    'Every row, column and box totals 45. Take away the cages that sit wholly inside one, and the cells left over have a known total. That limits what they can be.',
   'innies/outies (shape)':
-    'Any set of rows, of columns, or of blocks totals 45 for each one it contains — two side by side, three in an L, whatever the shape. Subtracting the cages that sit wholly inside leaves a known total for the cells that spill over its edge, and one cell left over is an answer outright.',
+    'Any set of rows, of columns, or of blocks totals 45 for each one it contains. They can be two side by side, three in an L or any other shape. Subtracting the cages that sit wholly inside leaves a known total for the cells that spill over its edge, and one cell left over is an answer outright.',
   'cage across a unit edge':
     'A unit totals 45. Take away the cages wholly inside it, then set aside one cage that crosses its edge: what remains inside is fixed against the part of that cage hanging outside, so each bounds the other. Two cells cannot reach past 17 between them, and that alone can pin the cell they are measured against.',
   'x-wing':
-    'A digit is limited to the same two columns in two different rows, so in those columns it must lie on those rows — and comes out of the others.',
+    'A digit is limited to the same two columns in two different rows, so in those columns it must lie on those rows. It comes out of the others.',
 };
 
 export function explainStep(step: Step, game: Game): string {

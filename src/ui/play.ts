@@ -434,7 +434,7 @@ export class PlayScreen {
     // to a hold alone: both are counted against the puzzle, and the double-tap
     // is the very rhythm a game is finished with, so a stray one was setting
     // off the thing the guard exists to prevent.
-    toast(doubleWorks ? `Hold ${button} (or double-click) to ${action}` : `Hold ${button} to ${action}`);
+    toast(doubleWorks ? `Hold ${button} (or double-tap) to ${action}` : `Hold ${button} to ${action}`);
   }
 
   private tapDigit(digit: number): void {
@@ -521,7 +521,7 @@ export class PlayScreen {
   /** Offer to wind the board back to before the first wrong entry. */
   private offerRewind(title: string): void {
     if (!this.game.canUndo()) {
-      toast(`${title} — no history to wind back`);
+      toast(`${title}: no history to wind back`);
       return;
     }
     openOverlay((close) => {
@@ -573,7 +573,7 @@ export class PlayScreen {
         this.game.isSolved()
           ? 'Solved'
           : wrong > 0
-            ? `No step follows — ${wrong} entr${wrong === 1 ? 'y is' : 'ies are'} wrong. Try Check.`
+            ? `No step follows because ${wrong} entr${wrong === 1 ? 'y is' : 'ies are'} wrong. Try Check.`
             : 'No further step from plain logic here',
       );
       return;
@@ -628,7 +628,7 @@ export class PlayScreen {
     const filled = this.game.fillAllCandidates();
     this.game.hints++;
     if (filled === -1) {
-      toast('The grid contradicts itself — an entry must be wrong. Try Check.');
+      toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
       return;
     }
     toast(filled > 0 ? `Candidates updated in ${filled} cells` : 'Candidates already up to date');
@@ -675,7 +675,7 @@ export class PlayScreen {
   private doFillCandidates(): void {
     const filled = this.game.fillAllCandidates();
     if (filled === -1) {
-      toast('The grid contradicts itself — an entry must be wrong. Try Check.');
+      toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
       return;
     }
     toast(filled > 0 ? `Pencilled ${filled} cells` : 'Candidates already up to date');
@@ -991,7 +991,7 @@ export class PlayScreen {
           el(
             'li',
             { class: step.difficulty === hardest ? 'hardest' : '' },
-            `${describeTechnique(step.technique)} — ${step.count}`,
+            `${describeTechnique(step.technique)}: ${step.count}`,
           ),
         );
       }
@@ -1020,7 +1020,7 @@ export class PlayScreen {
             gap === null ? 'no average yet' : gap > 0 ? 'faster' : 'slower',
           ),
         ),
-        el('p', { class: 'section-label' }, `What it took — ${total} deductions`),
+        el('p', { class: 'section-label' }, `What it took: ${total} deductions`),
         list,
         el(
           'p',
@@ -1116,7 +1116,7 @@ export class PlayScreen {
         'div',
         {},
         el('h2', {}, 'PAUSED'),
-        el('p', {}, 'Long-click (or press Escape) to continue'),
+        el('p', {}, 'Hold to continue, or press Escape.'),
       ),
     );
     this.pauseNode = node;

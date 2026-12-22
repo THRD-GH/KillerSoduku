@@ -15,7 +15,7 @@ import { openUnfinishedPicker } from './unfinished-picker.ts';
 /**
  * Choose Level. Each level offers curated Classic grids and freshly
  * generated ones, as separate pools with separate history. A tap starts a
- * random unplayed puzzle from that pool; a long-click picks a number.
+ * random unplayed puzzle from that pool; a hold picks a number.
  */
 export function buildMenu(ctx: AppContext): HTMLElement {
   // 'menu' marks the one screen that spreads into two columns in landscape.
@@ -45,7 +45,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
     ),
     // The kicker names the family this belongs to, as the other DanDoku games
     // do. No subtitle under the title: every level says what it asks along its
-    // own row, and the line at the foot still explains the two pools.
+    // own row.
     el(
       'div',
       { class: 'hero' },
@@ -84,16 +84,14 @@ export function buildMenu(ctx: AppContext): HTMLElement {
    */
   screen.append(resumeActions);
 
-  screen.append(
-    el(
-      'p',
-      { class: 'hint-line' },
-      ctx.packCounts
-        ? 'Train the forms, then play freely — hand-picked Classics, endless New. The dojo never closes.'
-        : 'No Classic puzzle collection is installed, so New puzzles are available.',
-    ),
-    el('p', { class: 'build-stamp' }, buildStamp()),
-  );
+  // Said only once the look for the packs has come back empty: until then the
+  // counts are missing on every start, and the line would flash up each time.
+  if (ctx.packsChecked && !ctx.packCounts) {
+    screen.append(
+      el('p', { class: 'hint-line' }, 'No Classic puzzle collection is installed, so New puzzles are available.'),
+    );
+  }
+  screen.append(el('p', { class: 'build-stamp' }, buildStamp()));
   return screen;
 }
 
@@ -249,7 +247,7 @@ export function openPicker(ctx: AppContext, level: Level, source: Source): void 
         available.size === 0
           ? 'Every puzzle here has been played. Release some in Stats.'
           : `${available.size} of ${size} available` +
-            (ranges.length > 1 ? ` · showing ${range.from}–${range.to}` : '');
+            (ranges.length > 1 ? ` · showing ${range.from} to ${range.to}` : '');
     };
 
     // Straight to a number, for when you already know which one you want.
@@ -269,7 +267,7 @@ export function openPicker(ctx: AppContext, level: Level, source: Source): void 
         return;
       }
       if (!available.has(n)) {
-        toast(`${displayPuzzleId({ level, number: n, source })} has been played — release it in Stats`);
+        toast(`${displayPuzzleId({ level, number: n, source })} has been played. Release it in Stats.`);
         return;
       }
       play(n);

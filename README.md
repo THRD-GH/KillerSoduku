@@ -37,11 +37,11 @@ display as pencil marks. That single idea explains the whole keypad.
 | --- | --- |
 | Tap cell | Select it |
 | Tap keypad digit | Toggle that digit in the cell |
-| Long-click / double-click keypad digit | Force it in as the answer, striking that digit from its row, column, box and cage |
-| Long-click / double-click CLEAR | Empty the cell |
-| Long-click cell | Pause — or use the Pause button (long-click the pause screen, or Escape, to resume) |
+| Hold or double-tap keypad digit | Make it the answer, and take that digit out of the candidates in its row, column, box and cage |
+| Hold or double-tap CLEAR | Empty the cell |
+| Hold a cell | Pause, as the Pause button does. Hold the pause screen, or press Escape, to continue |
 
-Keyboard: arrows move, `1`–`9` toggle, `Shift`+digit forces, `Backspace` clears,
+Keyboard: arrows move, `1` to `9` toggle, `Backspace` clears,
 `Z` undo, `H` hint, `C` check, `S` calculator, `Esc` pause.
 
 **Buttons** — Check (flag wrong entries), Hint (fill one correct digit, fixing a

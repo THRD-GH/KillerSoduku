@@ -26,7 +26,7 @@ export function previewFireworks(): void {
         el(
           'p',
           {},
-          'This device asks for reduced motion, so fireworks are not shown — not here, and not when a puzzle is solved.',
+          'This device asks for reduced motion, so fireworks are not shown here or when a puzzle is solved.',
         ),
         el('div', { class: 'panel-footer' }, done),
       );

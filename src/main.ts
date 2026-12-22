@@ -59,6 +59,7 @@ class App implements AppContext {
   settings: Settings = loadSettings();
   history: History = loadHistory();
   packCounts: Record<number, number> | null = null;
+  packsChecked = false;
   /** Off the settings, so the picker in Settings takes effect at once. */
   get newPoolSize(): number {
     return this.settings.newPoolSize;
@@ -102,6 +103,7 @@ class App implements AppContext {
     // Packs are optional; the menu renders either way and redraws once known.
     void packCounts().then((counts) => {
       this.packCounts = counts;
+      this.packsChecked = true;
       if (!this.play && linked === null) this.goMenu();
     });
 
@@ -114,8 +116,8 @@ class App implements AppContext {
     // Said once, and only when there was something to say.
     if (forgotten > 0) {
       toast(
-        `New puzzles have been regenerated — ${forgotten} played ` +
-          `${forgotten === 1 ? 'grid is' : 'grids are'} no longer in the pool`,
+        `New puzzles have been regenerated. ${forgotten} played ` +
+          `${forgotten === 1 ? 'grid is' : 'grids are'} no longer in the pool.`,
       );
     }
   }
@@ -329,7 +331,7 @@ class App implements AppContext {
   playRandom(level: Level, source: Source): void {
     const pool = unplayedNumbers(this.history, level, source, this.poolSize(level, source));
     if (pool.length === 0) {
-      toast('Every puzzle in this pool has been played — release some in Stats');
+      toast('Every puzzle in this pool has been played. Release some in Stats.');
       return;
     }
     const number = pool[Math.floor(Math.random() * pool.length)];

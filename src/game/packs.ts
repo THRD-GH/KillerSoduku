@@ -37,9 +37,9 @@ async function levelPack(level: Level): Promise<string[]> {
   try {
     res = await fetch(`${packBase()}level-${level}.json`);
   } catch {
-    throw new Error(`Level ${level}'s fixed puzzles aren't downloaded — open this level once online`);
+    throw new Error(`Level ${level}'s Classic puzzles aren't downloaded yet. Open this level once while online.`);
   }
-  if (!res.ok) throw new Error(`Level ${level}'s fixed puzzles are unavailable`);
+  if (!res.ok) throw new Error(`Level ${level}'s Classic puzzles are unavailable`);
 
   const puzzles = (await res.json()) as string[];
   loaded.set(level, puzzles);

@@ -143,7 +143,7 @@ export function openSumCalculator(opts: SumCalcOptions): void {
             'div',
             { class: 'none' },
             `${size} digit${size === 1 ? '' : 's'} cannot total ${sum} ` +
-              `(range ${minSum(size)}–${maxSum(size)}).`,
+              `(range ${minSum(size)} to ${maxSum(size)}).`,
           ),
         );
         lastMatches = [];

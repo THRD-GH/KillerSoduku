@@ -7,6 +7,8 @@ export interface AppContext {
   history: History;
   /** Puzzles per level in the imported packs, or null when none are installed. */
   packCounts: Record<number, number> | null;
+  /** Whether the look for them has finished; until then, null means not known yet. */
+  readonly packsChecked: boolean;
   /** How many numbered New grids each belt offers — follows the setting. */
   readonly newPoolSize: number;
   /** Rebuild the menu if it is on screen, after something it shows changes. */

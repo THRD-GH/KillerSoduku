@@ -164,7 +164,7 @@ function backgroundPicker(ctx: AppContext): HTMLElement {
     keepPhoto(chosen)
       .then((kept) => {
         if (!kept) {
-          toast('Could not keep that photo — storage is full or private');
+          toast('Could not keep that photo. Storage is full or private.');
           return;
         }
         choose('custom');

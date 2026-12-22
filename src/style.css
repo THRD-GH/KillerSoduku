@@ -235,6 +235,11 @@ body {
   height: 100%;
 }
 
+/* Before any display of a class's own, or a row told to hide stays on the page. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -1081,7 +1086,9 @@ textarea {
      three things rather than as one label for one belt. */
   gap: 1px;
   min-width: 0;
-  padding: 2px 18px 2px 0;
+  /* The whole lane is for the words: with a margin kept on the right, every
+     name but Blue and Black ran out of dots at 150px. */
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -1242,6 +1249,24 @@ textarea {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* On the narrowest phones that keep the pools beside the belt, a count with an
+   average after it needs every pixel of its button. */
+@media (min-width: 360px) and (max-width: 374px) {
+  .source {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .source-name {
+    font-size: 13.5px;
+    line-height: 17px;
+  }
+
+  .source-meta {
+    font-size: 11px;
+  }
 }
 
 .hint-line {
@@ -1483,15 +1508,12 @@ textarea {
   flex: 1 1 auto;
 }
 
+/* The fill, the border and the weight mark it. Accent text on the accent's own
+   fill is too faint to read. */
 .setting.stacked .tabs .btn.on {
   border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 700;
-}
-
-/* There the fill is a strong blue, and accent text on it cannot be read. */
-:root[data-theme='contrast'] .setting.stacked .tabs .btn.on {
   color: var(--text);
+  font-weight: 700;
 }
 
 .setting .label {
@@ -1973,7 +1995,7 @@ button.switch {
   border-bottom: 2px solid var(--accent);
 }
 
-/* Digits the selected cell cannot take: already in its row, column or box. */
+/* Digits that no empty cell of the cage can take. */
 .calc .combo .d.blocked {
   color: var(--error);
   opacity: 0.8;
@@ -2318,9 +2340,10 @@ button.switch {
 /* Rank and what the belt stands for, under it. */
 .level-head .rank {
   font-family: var(--font-mono);
-  letter-spacing: 0.03em;
   color: var(--accent);
-  font-size: 11px;
+  /* "1st Dan · Dan challenge" is the longest, and has to end inside the lane
+     on a phone's wider fixed-width face too. */
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
