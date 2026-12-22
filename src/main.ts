@@ -35,7 +35,7 @@ import { buildStats } from './ui/stats.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
 import { applyBackground } from './ui/backgrounds.ts';
-import { clearGamesLink, gamesInLink, unpackGames } from './game/transfer.ts';
+import { clearGamesLink, gamesInLink, leaveForNewHome, unpackGames } from './game/transfer.ts';
 import { previewFireworks } from './ui/celebration.ts';
 
 /** The browser chrome colour that matches each board, for the PWA title bar. */
@@ -412,13 +412,10 @@ const broughtLine = (counts: { history: number; saves: number }): string =>
  * Then the app itself.
  */
 async function start(): Promise<void> {
-  /*
-   * The redirect off thrd-gh.github.io is wired in here in the step after
-   * this one — the reception below has to be live at dandoku.com first, or
-   * the carried games arrive at a copy that cannot read them. Solduku
-   * shipped both at once and its players landed on a fresh game until the
-   * hub redeployed.
-   */
+  // True means the page is already being replaced with dandoku.com/killer/,
+  // games packed into the link, and nothing further should start here.
+  if (await leaveForNewHome()) return;
+
   const host = document.querySelector<HTMLElement>('#app');
   if (!host) return;
 

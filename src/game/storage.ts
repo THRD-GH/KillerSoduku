@@ -498,9 +498,11 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
       continue;
     }
     const winner = further(mine, theirs);
-    const released = mine.released || theirs.released;
-    history[id] = { ...winner, released };
-    if (winner === theirs || released !== mine.released) improved += 1;
+    // A release is a decision taken at an address, and the one being arrived
+    // at keeps its own: the old copy says released on every visit, and a
+    // puzzle replayed here must not keep going back into the pool.
+    history[id] = { ...winner, released: mine.released };
+    if (winner === theirs) improved += 1;
   }
   if (improved > 0) write(KEY.history, history);
 
