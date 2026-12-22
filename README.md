@@ -16,6 +16,12 @@ the install. New puzzles are generated locally and work offline from the start.
 precache list always matches the hashed filenames. `npm run icons` redraws the
 app icons.
 
+The service worker builder and the build stamp come from
+[dandoku-kit](https://github.com/THRD-GH/dandoku-kit): the files under
+`tools/kit/` are that kit's, pinned by `kit.lock.json`, and are changed in the
+kit and taken with `node tools/kit/kit.ts take <version>` — never edited here.
+The build stops if one differs from its release.
+
 ## Rules
 
 Normal sudoku, plus: the digits in a dashed cage add up to the small number in
