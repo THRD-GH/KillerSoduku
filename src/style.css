@@ -1521,26 +1521,6 @@ textarea {
   min-width: 0;
 }
 
-/* A button beside the switch, so the row itself is not one. */
-.setting.with-button {
-  cursor: default;
-}
-
-.setting.with-button .label {
-  cursor: pointer;
-}
-
-.setting.with-button .btn {
-  flex: 0 0 auto;
-  font-size: 13px;
-  padding: 6px 12px;
-}
-
-button.switch {
-  padding: 0;
-  cursor: pointer;
-}
-
 .setting .label small {
   display: block;
   color: var(--dim);

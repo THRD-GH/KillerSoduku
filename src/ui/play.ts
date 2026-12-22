@@ -905,7 +905,7 @@ export class PlayScreen {
 
     // The show stands on the Solved panel: the dojo on its top edge, the
     // fireworks above it — over the finished grid the undimmed backdrop shows.
-    if (this.ctx.settings.fireworks) this.stopFireworks = fireworks({ above: panel });
+    this.stopFireworks = fireworks({ above: panel });
   }
 
   /**

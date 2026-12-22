@@ -74,9 +74,9 @@ candidates, Tidy candidates, flagging mistakes as you go, trimming what the
 calculator writes in, Lazy mode (pencil in cages with only one possible
 combination), and which of Clear, Check, Hint and Undo need a hold. *Display*:
 Theme (Day, Night, High contrast), Background, Keypad side, highlighting, the
-timer and target time, Keep the screen awake, and the fireworks. Export data writes history, settings
-and every parked game to a file; Import data puts them back — a backup worth
-taking, because a browser can clear its storage without warning.
+timer and target time, and Keep the screen awake. Export data writes history,
+settings and every parked game to a file; Import data puts them back — a backup
+worth taking, because a browser can clear its storage without warning.
 
 Every puzzle keeps its own save, undo history included, so leaving one part-way
 and coming back to it later loses nothing. Keypad side puts the digits on the

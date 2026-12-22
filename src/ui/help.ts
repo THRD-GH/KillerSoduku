@@ -41,7 +41,7 @@ const SECTIONS: [string, string[]][] = [
     'Keyboard',
     [
       'Arrow keys move, and 1 to 9 enter a digit.',
-      'Backspace clears, Z undoes, H hints, C checks, S opens the calculator, Escape pauses, F plays the fireworks.',
+      'Backspace clears, Z undoes, H hints, C checks, S opens the calculator, Escape pauses.',
     ],
   ],
   [

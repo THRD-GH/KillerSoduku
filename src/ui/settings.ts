@@ -3,7 +3,6 @@ import type { KeypadSide, Settings, Theme } from '../game/storage.ts';
 import { clear, el } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from './backgrounds.ts';
-import { previewFireworks } from './celebration.ts';
 import type { AppContext } from './app-context.ts';
 
 /** Only the on/off settings belong on this screen. */
@@ -352,31 +351,6 @@ export function openSettings(ctx: AppContext): void {
       el('div', { class: 'tabs' }, save, load, file),
     );
 
-    /*
-     * The fireworks can be played from here, to see them without solving a
-     * puzzle. A button cannot hold another one, so in this row only the knob is
-     * the switch, and its label works it as well.
-     */
-    const preview = el('button', { class: 'btn', type: 'button' }, 'Show me');
-    preview.addEventListener('click', () => previewFireworks());
-    const fireworksSwitch = el('button', { class: 'switch', id: 'fireworks-switch', type: 'button', role: 'switch' });
-    const paintFireworks = (): void => {
-      fireworksSwitch.classList.toggle('on', ctx.settings.fireworks);
-      fireworksSwitch.setAttribute('aria-checked', String(ctx.settings.fireworks));
-    };
-    fireworksSwitch.addEventListener('click', () => {
-      flip('fireworks');
-      paintFireworks();
-    });
-    paintFireworks();
-    const fireworksRow = el(
-      'div',
-      { class: 'setting with-button' },
-      el('label', { class: 'label', for: 'fireworks-switch' }, 'Fireworks when solved'),
-      preview,
-      fireworksSwitch,
-    );
-
     const gameRows: HTMLElement[] = [
       poolRow,
       ...RULE_TOGGLES.map(toggleRow),
@@ -391,7 +365,6 @@ export function openSettings(ctx: AppContext): void {
       keypadRow,
       stacked('Highlight', null, highlights),
       ...SCREEN_TOGGLES.map(toggleRow),
-      fireworksRow,
     ];
 
     let section: 'game' | 'display' = 'game';

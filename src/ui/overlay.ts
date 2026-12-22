@@ -143,8 +143,8 @@ export function openOverlay(
     /*
      * Only the panel on top answers, and it answers alone. Every open panel has
      * one of these listeners on the document itself, and on one node they all
-     * run whatever propagation is stopped, so the fireworks opened over Settings
-     * took one Escape and closed both.
+     * run whatever propagation is stopped, so a question asked over the
+     * unfinished list took one Escape and closed both.
      */
     if (stack[stack.length - 1] !== entry) return;
     e.stopImmediatePropagation();
