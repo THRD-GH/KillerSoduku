@@ -16,7 +16,6 @@
  * without ever being sent what the link is carrying. The copy at that address
  * reads it as it starts, takes the games in, and clears the link.
  */
-import type { Backup } from './storage.ts';
 import { allSaves, exportBackup, loadHistory } from './storage.ts';
 
 /** Where Killer Sudoku is served, newest home first. */
@@ -216,9 +215,8 @@ const RECEPTION_TIMEOUT_MS = 3500;
  * not answer, or because what this device holds could not travel.
  *
  * The saves themselves are left untouched: this only reads. If the move is
- * interrupted the next visit simply carries them again, and the fingerprint
- * on the receiving side keeps a repeated delivery from becoming a repeated
- * question.
+ * interrupted the next visit simply carries them again, and the merge on the
+ * receiving side takes nothing in twice.
  */
 export async function leaveForNewHome(): Promise<boolean> {
   if (window.location.hostname !== OLD_HOST) return false;
@@ -260,49 +258,5 @@ function anythingHere(): boolean {
     return Object.keys(loadHistory()).length > 0 || allSaves().length > 0;
   } catch {
     return false;
-  }
-}
-
-// ------------------------------------------------------------- the reception
-
-/**
- * The redirect packs afresh on every visit, and `exportedAt` is stamped at
- * packing time — so the same games arrive under a new timestamp each time
- * someone opens an old bookmark. What marks a delivery as "already taken" is
- * therefore a fingerprint of its contents, not its clock: the same snapshot
- * again is dropped without a word, while genuinely new progress — a device
- * that kept playing at the old address offline — still gets its question.
- */
-const TAKEN_KEY = 'ks:v1:taken';
-
-function fingerprint(backup: unknown): string {
-  const data = backup as Partial<Backup> | null;
-  const json = JSON.stringify({
-    history: data?.history ?? null,
-    saves: data?.saves ?? null,
-    settings: data?.settings ?? null,
-  });
-  // FNV-1a: cheap, stable, and plenty to tell one snapshot from another.
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < json.length; i += 1) {
-    hash ^= json.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16);
-}
-
-export function alreadyTaken(backup: unknown): boolean {
-  try {
-    return localStorage.getItem(TAKEN_KEY) === fingerprint(backup);
-  } catch {
-    return false;
-  }
-}
-
-export function recordTaken(backup: unknown): void {
-  try {
-    localStorage.setItem(TAKEN_KEY, fingerprint(backup));
-  } catch {
-    // A browser that will not remember simply asks again next time.
   }
 }

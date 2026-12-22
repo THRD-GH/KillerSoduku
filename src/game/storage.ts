@@ -9,6 +9,8 @@ const KEY = {
   cache: 'ks:v1:cache',
   /** Which generator made the New puzzles this device is holding. */
   generator: 'ks:v1:generator',
+  /** The newest savedAt ever taken in from a moving-day link. */
+  carried: 'ks:v1:carried',
 } as const;
 
 /** How many New puzzles each level offers. Generation is unlimited; this just
@@ -413,12 +415,20 @@ export function exportBackup(): Backup {
 }
 
 /**
- * Restore a backup, replacing what is here. Validated before anything is
- * written, so a wrong file cannot leave storage half-overwritten.
+ * The checks a backup must pass, in one place, so that one arriving by either
+ * road — the file in Settings, the fragment of a moving-day link — has to be
+ * the same thing to be let in. The null check is spelled out because
+ * `typeof null` is 'object': a history of null would pass the shape test, be
+ * written, and then throw on every startup that reads it.
  */
-export function importBackup(raw: unknown): { history: number; saves: number } {
+function asBackup(raw: unknown): Partial<Backup> {
   const data = raw as Partial<Backup> | null;
-  if (!data || data.app !== 'killer-sudoku' || typeof data.history !== 'object') {
+  if (
+    !data ||
+    data.app !== 'killer-sudoku' ||
+    typeof data.history !== 'object' ||
+    data.history === null
+  ) {
     throw new Error('That is not a Killer Sudoku backup');
   }
   const saves = Array.isArray(data.saves) ? data.saves : [];
@@ -427,6 +437,18 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
       throw new Error('That backup is damaged');
     }
   }
+  return data;
+}
+
+/**
+ * Restore a backup, replacing what is here — the file in Settings, chosen
+ * deliberately by someone who means to go back to the state in it. Validated
+ * before anything is written, so a wrong file cannot leave storage
+ * half-overwritten. Games arriving in a link go through `mergeBackup` instead.
+ */
+export function importBackup(raw: unknown): { history: number; saves: number } {
+  const data = asBackup(raw);
+  const saves = (Array.isArray(data.saves) ? data.saves : []) as SavedGame[];
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
@@ -434,6 +456,97 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
   for (const game of saves) write(saveKeyFor(game.id), game);
 
   return { history: Object.keys(data.history as History).length, saves: saves.length };
+}
+
+/** Of two records for one puzzle, the one that is further on. */
+function further(mine: PuzzleRecord, theirs: PuzzleRecord): PuzzleRecord {
+  if (mine.finished !== theirs.finished) return mine.finished ? mine : theirs;
+  if (mine.bestMs === undefined) return theirs.bestMs === undefined ? mine : theirs;
+  if (theirs.bestMs === undefined) return mine;
+  return theirs.bestMs < mine.bestMs ? theirs : mine;
+}
+
+/**
+ * Take a backup in beside what is already here, keeping whichever is further
+ * on, puzzle by puzzle.
+ *
+ * `importBackup` replaces, which is what restoring from a file means: the
+ * player chose that file and that moment. A backup that arrives in a link is
+ * a different matter, because it can arrive again long afterwards, carrying
+ * games from an address that stopped being the newest one the first time it
+ * came. So nothing here is dropped and nothing is overwritten blind. A
+ * finished puzzle outranks an unfinished one, the better time wins between
+ * two finished ones, and a parked game is replaced only by a copy saved later
+ * than it. Settings are taken only by a device that has never saved any of
+ * its own, so that a second arrival cannot undo what was changed here after
+ * the first.
+ */
+export function mergeBackup(raw: unknown): { history: number; saves: number; settings: boolean } {
+  const data = asBackup(raw);
+  const theirHistory = data.history as History;
+  const theirSaves = (Array.isArray(data.saves) ? data.saves : []) as SavedGame[];
+
+  const history = loadHistory();
+  let improved = 0;
+  for (const [id, theirs] of Object.entries(theirHistory)) {
+    // A hand-made link can put anything under a key; only records merge.
+    if (!theirs || typeof theirs !== 'object') continue;
+    const mine = history[id];
+    if (mine === undefined) {
+      history[id] = theirs;
+      improved += 1;
+      continue;
+    }
+    const winner = further(mine, theirs);
+    const released = mine.released || theirs.released;
+    history[id] = { ...winner, released };
+    if (winner === theirs || released !== mine.released) improved += 1;
+  }
+  if (improved > 0) write(KEY.history, history);
+
+  /*
+   * A parked game that has already been taken in once must not come back.
+   * Finishing a game here clears its save, and so does discarding one, so by
+   * the next visit to the old address there is nothing of ours left for its
+   * stale copy to lose to, and it would be written again: a puzzle finished
+   * here would reappear under Resume, every single time a copy still
+   * installed at the old address was opened. So the newest `savedAt` ever
+   * seen in a link is remembered, and anything no newer than that has had
+   * its turn. A game genuinely played on at the old address is saved later
+   * than the mark, so it still arrives.
+   */
+  const mark = read<number>(KEY.carried, 0);
+  let brought = 0;
+  for (const game of theirSaves) {
+    const at = game.savedAt ?? 0;
+    if (mark > 0 && at <= mark) continue;
+    const mine = loadSaveFor(game.id);
+    if (mine !== null && (mine.savedAt ?? 0) >= at) continue;
+    // For anyone who moved before the mark was kept: a puzzle finished here
+    // does not come back half-done unless it was played on since.
+    const record = history[formatPuzzleId(game.id)];
+    if (mine === null && record?.finished && at <= (record.bestAt ?? 0)) continue;
+    write(saveKeyFor(game.id), game);
+    brought += 1;
+  }
+  // Everything in this link has now had its turn, taken or not: one that lost
+  // to a newer copy here must not win later by that copy being cleared.
+  const seen = theirSaves.reduce((top, game) => Math.max(top, game.savedAt ?? 0), mark);
+  if (seen > mark) write(KEY.carried, seen);
+
+  // The newest are kept, from whichever address they came.
+  const keys = saveKeys();
+  if (keys.length > MAX_SAVES) {
+    const byAge = keys
+      .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
+      .sort((a, b) => a.at - b.at);
+    for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) localStorage.removeItem(stale.key);
+  }
+
+  const fresh = localStorage.getItem(KEY.settings) === null;
+  if (fresh && data.settings) write(KEY.settings, { ...DEFAULT_SETTINGS, ...data.settings });
+
+  return { history: improved, saves: brought, settings: fresh && Boolean(data.settings) };
 }
 
 /**

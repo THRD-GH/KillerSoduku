@@ -8,13 +8,12 @@ import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
 import { keepScreenAwake } from './game/wakelock.ts';
 import { Game } from './game/state.ts';
 import {
-  allSaves,
   clearPuzzleLink,
-  importBackup,
   linkedPuzzle,
   loadHistory,
   loadSaveFor,
   loadSettings,
+  mergeBackup,
   retireGeneratedPuzzles,
   unplayedNumbers,
 } from './game/storage.ts';
@@ -24,7 +23,6 @@ import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import {
   closeTopOverlay,
-  confirmDialog,
   onOverlayClose,
   onOverlayOpen,
   openOverlay,
@@ -37,13 +35,7 @@ import { buildStats } from './ui/stats.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
 import { applyBackground } from './ui/backgrounds.ts';
-import {
-  alreadyTaken,
-  clearGamesLink,
-  gamesInLink,
-  recordTaken,
-  unpackGames,
-} from './game/transfer.ts';
+import { clearGamesLink, gamesInLink, unpackGames } from './game/transfer.ts';
 import { previewFireworks } from './ui/celebration.ts';
 
 /** The browser chrome colour that matches each board, for the PWA title bar. */
@@ -396,9 +388,6 @@ class App implements AppContext {
   }
 }
 
-/** What a carried backup looks like from out here. */
-type Carried = { exportedAt?: string };
-
 const broughtLine = (counts: { history: number; saves: number }): string =>
   `Brought over ${counts.history} puzzle${counts.history === 1 ? '' : 's'}` +
   ` and ${counts.saves} unfinished game${counts.saves === 1 ? '' : 's'}`;
@@ -411,13 +400,14 @@ const broughtLine = (counts: { history: number; saves: number }): string =>
  * with the new home not serving, the game runs here exactly as before — an
  * installed app does not go dark because a redirect could not be reached.
  *
- * Arriving: a link can carry a device's games. On a device with nothing of
- * its own they are taken in before the app reads storage, so a shared `?p=`
- * puzzle in the same link opens with the carried history already in place. A
- * device with games of its own is asked first — replacing progress is the
- * whole point when moving house and a shock when it is not — except when the
- * delivery is the same snapshot this device already took, which the redirect
- * sends on every visit and which is dropped without a word.
+ * Arriving: a link can carry a device's games. They are merged in before the
+ * app reads storage — finished beats unfinished, the better time is kept, a
+ * parked game is displaced only by a copy saved later — so a shared `?p=`
+ * puzzle in the same link opens with the carried history already in place,
+ * and nothing this device has done since can be lost to an old snapshot.
+ * That is also why there is no question to answer: a merge takes nothing
+ * away. The redirect carries the same games on every visit, and a delivery
+ * that changes nothing says nothing.
  *
  * Then the app itself.
  */
@@ -433,43 +423,17 @@ async function start(): Promise<void> {
   if (!host) return;
 
   const carried = gamesInLink();
-  let offered: Carried | null = null;
   if (carried !== null) {
     clearGamesLink();
     try {
-      const backup = (await unpackGames(carried)) as Carried;
-      const empty = Object.keys(loadHistory()).length === 0 && allSaves().length === 0;
-      if (empty) {
-        const brought = importBackup(backup);
-        recordTaken(backup);
-        toast(broughtLine(brought));
-      } else if (!alreadyTaken(backup)) {
-        offered = backup;
-      }
+      const brought = mergeBackup(await unpackGames(carried));
+      if (brought.history > 0 || brought.saves > 0) toast(broughtLine(brought));
     } catch (error) {
       toast(error instanceof Error ? error.message : 'That link does not carry Killer Sudoku games.');
     }
   }
 
-  const app = new App(host);
-
-  if (offered !== null) {
-    const backup = offered;
-    confirmDialog(
-      'This link carries games from another copy of Killer Sudoku. Replace the history, settings and unfinished games on this device with them?',
-      () => {
-        try {
-          const brought = importBackup(backup);
-          recordTaken(backup);
-          app.reload();
-          toast(broughtLine(brought));
-        } catch (error) {
-          toast(error instanceof Error ? error.message : 'Those games could not be brought over.');
-        }
-      },
-      'Bring them over',
-    );
-  }
+  new App(host);
 
   registerUpdateNotice();
 }
