@@ -14,86 +14,60 @@ type BooleanSetting = {
 interface Toggle {
   key: BooleanSetting;
   title: string;
-  detail: string;
+  /** One short sentence, or nothing where the name says it. */
+  detail?: string;
 }
 
-const TOGGLES: Toggle[] = [
+const RULE_TOGGLES: Toggle[] = [
   {
     key: 'allowSingleCandidates',
     title: 'Allow single candidates',
-    detail:
-      'On, a lone digit you tap in stays a pencil mark. Crossing candidates off until one is left still answers the cell either way.',
+    detail: 'A single digit you tap in stays a pencil mark.',
   },
   {
     key: 'autoRemoveCandidates',
-    title: 'Tidy candidates automatically',
-    detail: 'Forcing an answer (long-click or double-click) strikes that digit from its row, column, box and the rest of its cage. A plain tap never does.',
+    title: 'Tidy candidates',
+    detail: 'Holding a digit in as the answer removes it from the cells it rules out.',
   },
   {
     key: 'instantCheck',
     title: 'Flag mistakes as you go',
-    detail: 'Marks a wrong entry the moment it is made, instead of waiting for Check.',
+    detail: 'Marks a wrong entry at once, without pressing Check.',
   },
   {
     key: 'trimBlockedCandidates',
-    title: 'Trim filled candidates by row and column',
-    detail:
-      'When the sum calculator writes a combination into a cage, also drop digits that cell’s row, column or box already rules out. Off, only the digits already in the cage are dropped.',
+    title: 'Trim what Sum writes in',
+    detail: 'Leaves out digits already in the cell’s row, column or box.',
   },
   {
     key: 'lazyMode',
     title: 'Lazy mode',
-    detail: 'Pre-fill cages that have only one possible combination.',
-  },
-  {
-    key: 'highlightPeers',
-    title: 'Highlight row, column and box',
-    detail: 'Tints the selected cell’s row, column and box.',
-  },
-  { key: 'highlightCage', title: 'Highlight the cage', detail: 'Tints the rest of the cage.' },
-  {
-    key: 'highlightSameDigit',
-    title: 'Highlight matching digits',
-    detail: 'Tints cells holding the same digit.',
-  },
-  {
-    key: 'clearNeedsLongClick',
-    title: 'CLEAR needs a long-click',
-    detail: 'Guards against wiping a cell by accident.',
-  },
-  {
-    key: 'checkNeedsLongClick',
-    title: 'Check needs a long-click',
-    detail: 'Every check is counted, so a stray tap costs you one.',
-  },
-  { key: 'hintNeedsLongClick', title: 'Hint needs a long-click', detail: 'Avoids stray hints.' },
-  { key: 'undoNeedsLongClick', title: 'Undo needs a long-click', detail: 'Avoids stray undos.' },
-  {
-    key: 'keepAwake',
-    title: 'Keep the screen awake',
-    detail: 'Stops the phone dimming and locking while a puzzle is open.',
-  },
-  {
-    key: 'showTimer',
-    title: 'Show the timer',
-    detail: 'The clock keeps running either way.',
-  },
-  {
-    key: 'showTarget',
-    title: 'Show a target time',
-    detail: 'Your average for that level and pool, in the bar while you play.',
-  },
-  {
-    key: 'fireworks',
-    title: 'Fireworks when solved',
-    detail:
-      'About eight seconds of them above a dojo when the last digit goes in. Never shown when the device asks for reduced motion.',
+    detail: 'Pencils in cages with only one combination when a puzzle starts.',
   },
 ];
 
+const SCREEN_TOGGLES: Toggle[] = [
+  { key: 'showTimer', title: 'Show the timer', detail: 'The clock keeps running either way.' },
+  { key: 'showTarget', title: 'Show a target time', detail: 'Your average for that belt, while you play.' },
+  { key: 'keepAwake', title: 'Keep the screen awake', detail: 'While a puzzle is open.' },
+];
+
+const HOLDS: { key: BooleanSetting; label: string }[] = [
+  { key: 'clearNeedsLongClick', label: 'Clear' },
+  { key: 'checkNeedsLongClick', label: 'Check' },
+  { key: 'hintNeedsLongClick', label: 'Hint' },
+  { key: 'undoNeedsLongClick', label: 'Undo' },
+];
+
+const HIGHLIGHTS: { key: BooleanSetting; label: string }[] = [
+  { key: 'highlightPeers', label: 'Row, column and box' },
+  { key: 'highlightCage', label: 'Cage' },
+  { key: 'highlightSameDigit', label: 'Same digit' },
+];
+
 const THEMES: { value: Theme; label: string }[] = [
-  { value: 'night', label: 'Night' },
   { value: 'day', label: 'Day' },
+  { value: 'night', label: 'Night' },
   { value: 'contrast', label: 'High contrast' },
 ];
 
@@ -108,34 +82,35 @@ const KEYPAD_SIDES: { value: KeypadSide; label: string }[] = [
 ];
 
 /**
- * A row of buttons where exactly one is on — used for the settings that are a
- * choice rather than a switch.
+ * A row of buttons that are each on or off. They are repainted where they
+ * stand, never rebuilt, so a keyboard keeps its place in the row.
  */
-function picker<T extends string>(
+function buttonRow(options: { label: string; on: () => boolean; press: () => void }[]): HTMLElement {
+  const tabs = el('div', { class: 'tabs', role: 'group' });
+  const paint: (() => void)[] = [];
+  for (const { label, on, press } of options) {
+    const button = el('button', { class: 'btn', type: 'button' }, label);
+    paint.push(() => {
+      button.classList.toggle('on', on());
+      button.setAttribute('aria-pressed', String(on()));
+    });
+    button.addEventListener('click', () => {
+      press();
+      for (const each of paint) each();
+    });
+    tabs.append(button);
+  }
+  for (const each of paint) each();
+  return tabs;
+}
+
+/** Exactly one on: the settings that are a choice rather than a switch. */
+const picker = <T extends string>(
   options: { value: T; label: string }[],
   current: () => T,
   choose: (value: T) => void,
-): HTMLElement {
-  const tabs = el('div', { class: 'tabs' });
-  const draw = (): void => {
-    clear(tabs);
-    for (const option of options) {
-      const on = current() === option.value;
-      const button = el(
-        'button',
-        { class: `btn ${on ? 'on' : ''}`.trim(), 'aria-pressed': String(on) },
-        option.label,
-      );
-      button.addEventListener('click', () => {
-        choose(option.value);
-        draw();
-      });
-      tabs.append(button);
-    }
-  };
-  draw();
-  return tabs;
-}
+): HTMLElement =>
+  buttonRow(options.map(({ value, label }) => ({ label, on: () => current() === value, press: () => choose(value) })));
 
 /**
  * The background picker: a grid of thumbnails — none, the six drawn patterns,
@@ -144,7 +119,7 @@ function picker<T extends string>(
  * by reading a name.
  */
 function backgroundPicker(ctx: AppContext): HTMLElement {
-  const grid = el('div', { class: 'bg-grid', role: 'group', 'aria-label': 'Board background' });
+  const grid = el('div', { class: 'bg-grid', role: 'group', 'aria-label': 'Background' });
   const file = el('input', { type: 'file', accept: 'image/*' });
   file.hidden = true;
 
@@ -233,13 +208,15 @@ function backgroundPicker(ctx: AppContext): HTMLElement {
 }
 
 /** A labelled row whose control sits underneath rather than beside it. */
-const stacked = (title: string, detail: string | null, control: HTMLElement): HTMLElement =>
-  el(
+function stacked(title: string, detail: string | null, control: HTMLElement): HTMLElement {
+  if (control.getAttribute('role') === 'group') control.setAttribute('aria-label', title);
+  return el(
     'div',
     { class: 'setting stacked' },
     el('span', { class: 'label' }, title, detail === null ? null : el('small', {}, detail)),
     control,
   );
+}
 
 export function openSettings(ctx: AppContext): void {
   openOverlay((close) => {
@@ -255,21 +232,17 @@ export function openSettings(ctx: AppContext): void {
       picker(
         THEMES,
         () => ctx.settings.theme,
-        (theme) => {
-          ctx.settings.theme = theme;
-          saveSettings(ctx.settings);
-          ctx.applyTheme();
-        },
+        (theme) => ctx.setTheme(theme),
       ),
     );
     const backgroundRow = stacked(
-      'Board background',
-      'Behind the playing board. The patterns are drawn by the game; a photo of your own is shrunk to fit and stays on this device.',
+      'Background',
+      'Behind every screen. Your own photo stays on this device.',
       backgroundPicker(ctx),
     );
     const poolRow = stacked(
       'New puzzles per belt',
-      'How many numbered New grids each belt offers. The same number always builds the same grid, so a bigger pool is more puzzles, not different ones.',
+      'More adds new puzzles and keeps the ones you have.',
       picker(
         POOL_SIZES,
         () => String(ctx.settings.newPoolSize),
@@ -283,7 +256,7 @@ export function openSettings(ctx: AppContext): void {
     );
     const keypadRow = stacked(
       'Keypad side',
-      'Right puts the digits under a right thumb, with the other buttons across from them. Applies in portrait and landscape.',
+      null,
       picker(
         KEYPAD_SIDES,
         () => ctx.settings.keypadSide,
@@ -295,30 +268,38 @@ export function openSettings(ctx: AppContext): void {
       ),
     );
 
-    const toggleRow = (toggle: Toggle): HTMLElement => {
-      const knob = el('span', { class: `switch ${ctx.settings[toggle.key] ? 'on' : ''}`.trim() });
+    const flip = (key: BooleanSetting): void => {
+      ctx.settings[key] = !ctx.settings[key];
+      saveSettings(ctx.settings);
+      if (key === 'keepAwake') ctx.applyWakeLock();
+      // The board reads settings live, so it just needs a repaint.
+      ctx.refreshBoard();
+    };
+
+    /** Any number on at once, in one row in place of a row each. */
+    const several = (options: { key: BooleanSetting; label: string }[]): HTMLElement =>
+      buttonRow(options.map(({ key, label }) => ({ label, on: () => ctx.settings[key], press: () => flip(key) })));
+
+    /** The whole row is the switch, as in Kakuro, so a keyboard and a screen reader can work it. */
+    const toggleRow = ({ key, title, detail }: Toggle): HTMLElement => {
+      const knob = el('span', { class: 'switch', 'aria-hidden': 'true' });
       const row = el(
-        'div',
-        { class: 'setting' },
-        el('span', { class: 'label' }, toggle.title, el('small', {}, toggle.detail)),
+        'button',
+        { class: 'setting', type: 'button', role: 'switch' },
+        el('span', { class: 'label' }, title, detail === undefined ? null : el('small', {}, detail)),
         knob,
       );
+      const paint = (): void => {
+        knob.classList.toggle('on', ctx.settings[key]);
+        row.setAttribute('aria-checked', String(ctx.settings[key]));
+      };
       row.addEventListener('click', () => {
-        ctx.settings[toggle.key] = !ctx.settings[toggle.key];
-        knob.classList.toggle('on', ctx.settings[toggle.key]);
-        saveSettings(ctx.settings);
-        if (toggle.key === 'keepAwake') ctx.applyWakeLock();
-        // The board reads settings live, so it just needs a repaint.
-        ctx.refreshBoard();
+        flip(key);
+        paint();
       });
+      paint();
       return row;
     };
-    const rows = (keys: BooleanSetting[]): HTMLElement[] =>
-      keys.map((key) => {
-        const toggle = TOGGLES.find((t) => t.key === key);
-        if (!toggle) throw new Error(`no such setting: ${key}`);
-        return toggleRow(toggle);
-      });
 
     /*
      * Everything lives in localStorage, which a browser can clear without
@@ -367,50 +348,49 @@ export function openSettings(ctx: AppContext): void {
 
     const dataRow = stacked(
       'Your data',
-      'History, settings and parked games as a file you keep.',
+      'History, settings and unfinished games as a file you keep.',
       el('div', { class: 'tabs' }, save, load, file),
+    );
+
+    /*
+     * The fireworks can be played from here, to see them without solving a
+     * puzzle. A button cannot hold another one, so in this row only the knob is
+     * the switch, and its label works it as well.
+     */
+    const preview = el('button', { class: 'btn', type: 'button' }, 'Show me');
+    preview.addEventListener('click', () => previewFireworks());
+    const fireworksSwitch = el('button', { class: 'switch', id: 'fireworks-switch', type: 'button', role: 'switch' });
+    const paintFireworks = (): void => {
+      fireworksSwitch.classList.toggle('on', ctx.settings.fireworks);
+      fireworksSwitch.setAttribute('aria-checked', String(ctx.settings.fireworks));
+    };
+    fireworksSwitch.addEventListener('click', () => {
+      flip('fireworks');
+      paintFireworks();
+    });
+    paintFireworks();
+    const fireworksRow = el(
+      'div',
+      { class: 'setting with-button' },
+      el('label', { class: 'label', for: 'fireworks-switch' }, 'Fireworks when solved'),
+      preview,
+      fireworksSwitch,
     );
 
     const gameRows: HTMLElement[] = [
       poolRow,
-      ...rows([
-        'allowSingleCandidates',
-        'autoRemoveCandidates',
-        'instantCheck',
-        'trimBlockedCandidates',
-        'lazyMode',
-        'clearNeedsLongClick',
-        'checkNeedsLongClick',
-        'hintNeedsLongClick',
-        'undoNeedsLongClick',
-      ]),
+      ...RULE_TOGGLES.map(toggleRow),
+      stacked('Needs a hold', 'So a stray tap does nothing.', several(HOLDS)),
       dataRow,
     ];
-    /*
-     * The show a solved puzzle gets, played now: for deciding whether to keep
-     * the switch above it on, and for seeing it at all without solving one.
-     */
-    const preview = el('button', { class: 'btn' }, 'Show me');
-    preview.addEventListener('click', () => previewFireworks());
-    const fireworksRow = stacked(
-      'See the fireworks',
-      'The show a solved puzzle gets, without solving one. From the menu or a puzzle, F on a keyboard does the same.',
-      el('div', { class: 'tabs' }, preview),
-    );
-
+    const highlights = several(HIGHLIGHTS);
+    highlights.classList.add('fitted');
     const displayRows: HTMLElement[] = [
       themeRow,
       backgroundRow,
       keypadRow,
-      ...rows([
-        'highlightPeers',
-        'highlightCage',
-        'highlightSameDigit',
-        'keepAwake',
-        'showTimer',
-        'showTarget',
-        'fireworks',
-      ]),
+      stacked('Highlight', null, highlights),
+      ...SCREEN_TOGGLES.map(toggleRow),
       fireworksRow,
     ];
 

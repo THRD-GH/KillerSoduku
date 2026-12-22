@@ -66,10 +66,15 @@ number can be checked against what the grid really asked of you. Stats opens on
 running totals: solved, average, best, day streak, hints and checks, and where
 the solving has happened across the six levels.
 
-**Settings** — Theme (Night, Day, High contrast), Keypad side, Allow single candidates, Lazy
-mode (pre-fill cages with only one possible combination), flagging mistakes as
-you go, trimming filled candidates by row and column, highlighting, Keep the
-screen awake, and long-click guards on Hint, Undo and CLEAR. Export data writes history, settings
+The bar on the main page holds night mode, stats, help and settings. Night mode
+swaps Day with whichever dark theme was last in use.
+
+**Settings** — *Game*: how many New puzzles each belt offers, Allow single
+candidates, Tidy candidates, flagging mistakes as you go, trimming what the
+calculator writes in, Lazy mode (pencil in cages with only one possible
+combination), and which of Clear, Check, Hint and Undo need a hold. *Display*:
+Theme (Day, Night, High contrast), Background, Keypad side, highlighting, the
+timer and target time, Keep the screen awake, and the fireworks. Export data writes history, settings
 and every parked game to a file; Import data puts them back — a backup worth
 taking, because a browser can clear its storage without warning.
 

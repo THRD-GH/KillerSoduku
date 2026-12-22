@@ -387,12 +387,6 @@ textarea {
   flex: 0 0 auto;
 }
 
-/* The cog at the far end of the menu bar. */
-.iconbtn.corner-settings {
-  margin-left: auto;
-}
-
-.iconbtn.corner-settings svg,
 .iconbtn.corner-home svg {
   display: block;
 }
@@ -404,6 +398,38 @@ textarea {
  */
 .titlebar .push-end {
   margin-left: auto;
+}
+
+/* Night mode, stats, help and settings on the main page, as Kakuro has them. */
+.titlebar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 5px;
+}
+
+.icon-button {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.icon-button svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+
+/* Bigger buttons than the old bar had, in a bar of the same height. */
+.screen.menu > .titlebar {
+  padding: 3px 5px 3px 11px;
 }
 
 .iconbtn i {
@@ -1084,6 +1110,15 @@ textarea {
   .belt-line {
     max-width: 150px;
   }
+
+  /* The name and four buttons on one line. */
+  .icon-button {
+    width: 30px;
+  }
+
+  .titlebar-actions {
+    gap: 4px;
+  }
 }
 
 .level-head:hover,
@@ -1388,6 +1423,10 @@ textarea {
   margin: 8px 0 0;
 }
 
+.help-walkthrough {
+  width: 100%;
+}
+
 .menu-list {
   display: flex;
   flex-direction: column;
@@ -1399,13 +1438,20 @@ textarea {
   font-size: 15px;
 }
 
+/* A row with a switch is a button from end to end. */
 .setting {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 2px;
+  padding: 8px 2px;
+  background: transparent;
+  color: var(--text);
+  border: 0;
   border-bottom: 1px solid var(--line);
+  font: inherit;
   font-size: 13.5px;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -1432,14 +1478,45 @@ textarea {
   padding: 7px 4px;
 }
 
+/* As wide as what they say: one long label beside two short ones. */
+.setting.stacked .tabs.fitted .btn {
+  flex: 1 1 auto;
+}
+
 .setting.stacked .tabs .btn.on {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 700;
 }
 
+/* There the fill is a strong blue, and accent text on it cannot be read. */
+:root[data-theme='contrast'] .setting.stacked .tabs .btn.on {
+  color: var(--text);
+}
+
 .setting .label {
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* A button beside the switch, so the row itself is not one. */
+.setting.with-button {
+  cursor: default;
+}
+
+.setting.with-button .label {
+  cursor: pointer;
+}
+
+.setting.with-button .btn {
+  flex: 0 0 auto;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+button.switch {
+  padding: 0;
+  cursor: pointer;
 }
 
 .setting .label small {

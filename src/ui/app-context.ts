@@ -1,5 +1,5 @@
 import type { Level, PuzzleId, Source } from '../core/types.ts';
-import type { History, Settings } from '../game/storage.ts';
+import type { History, Settings, Theme } from '../game/storage.ts';
 
 /** What the screens are allowed to ask of the app shell. */
 export interface AppContext {
@@ -11,7 +11,8 @@ export interface AppContext {
   readonly newPoolSize: number;
   /** Rebuild the menu if it is on screen, after something it shows changes. */
   refreshMenu(): void;
-  applyTheme(): void;
+  /** Change the theme and save it, wherever it was chosen. */
+  setTheme(theme: Theme): void;
   /** Re-apply the side the keypad sits on. */
   applyKeypadSide(): void;
   /** Put the chosen background behind the page, after the setting changes. */

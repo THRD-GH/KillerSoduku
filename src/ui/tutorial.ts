@@ -9,7 +9,7 @@ const STEPS = [
   { title: 'Commit an answer', body: 'Hold or double-tap a number to enter it as the answer. Related candidates are removed for you.', demo: 'answer' },
   { title: 'Use the Sum calculator', body: 'Select a cage, then tap Sum to list every distinct-digit combination that fits its total and size. Tap digits to rule them out or require them.', demo: 'sum' },
   { title: 'Keep a cage tally', body: 'Select a cage and tap Tally to add its total. Tap an already-counted cage to subtract it, or hold Tally to clear everything. Counted cages are tinted on the board.', demo: 'tally' },
-  { title: 'You are ready', body: 'CLEAR removes marks, Undo takes back a move, and Hint explains a solving step. The full guide is in Menu → Help.', demo: 'ready' },
+  { title: 'You are ready', body: 'CLEAR removes marks, Undo takes back a move, and Hint explains a solving step. The full guide is under Help.', demo: 'ready' },
 ] as const;
 
 type Demo = typeof STEPS[number]['demo'];

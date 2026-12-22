@@ -6,7 +6,7 @@ export interface MenuAction {
   run: () => void;
 }
 
-/** Shared button-list panel used by both the home and in-game menus. */
+/** A panel that is a list of buttons: the menu inside a puzzle. */
 export function openActionMenu(title: string, actions: MenuAction[]): void {
   openOverlay((close) => {
     const list = el('div', { class: 'menu-list' });

@@ -1,5 +1,6 @@
 import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
+import { openTutorial } from './tutorial.ts';
 
 const SECTIONS: [string, string[]][] = [
   [
@@ -17,7 +18,7 @@ const SECTIONS: [string, string[]][] = [
       'Tap the keypad to put a digit in that cell. Two or more digits in a cell are candidates (pencil marks).',
       'Tap a candidate again to take it out.',
       'Long-click or double-click a keypad digit to force it in as the answer, clearing any candidates.',
-      'Forcing an answer that way also strikes that digit from the pencil marks of its row, column and box. A plain tap never does — only the deliberate gesture, so a stray tap cannot wipe your candidates. One undo takes back the answer and those candidates together. Turn it off with “Tidy candidates automatically”.',
+      'Forcing an answer that way also strikes that digit from the pencil marks of its row, column and box. A plain tap never does — only the deliberate gesture, so a stray tap cannot wipe your candidates. One undo takes back the answer and those candidates together. Turn it off with “Tidy candidates” in Settings.',
       'Long-click or double-click CLEAR to empty a cell.',
       'The selected cell’s cage total and candidates are echoed in the title bar.',
     ],
@@ -40,7 +41,7 @@ const SECTIONS: [string, string[]][] = [
     'Keyboard',
     [
       'Arrow keys move, 1–9 enter a digit, Shift+digit forces an answer.',
-      'Backspace clears, Z undoes, H hints, C checks, S opens the calculator, Escape pauses.',
+      'Backspace clears, Z undoes, H hints, C checks, S opens the calculator, Escape pauses, F plays the fireworks.',
     ],
   ],
   [
@@ -83,7 +84,12 @@ const SECTIONS: [string, string[]][] = [
 
 export function openHelp(): void {
   openOverlay((close) => {
-    const panel = el('div', { class: 'panel' }, el('h2', {}, 'How to play'));
+    const walkthrough = el('button', { class: 'btn help-walkthrough', type: 'button' }, 'Show me the walkthrough');
+    walkthrough.addEventListener('click', () => {
+      close();
+      openTutorial();
+    });
+    const panel = el('div', { class: 'panel' }, el('h2', {}, 'How to play'), walkthrough);
     for (const [title, lines] of SECTIONS) {
       panel.append(el('h3', {}, title));
       const ul = el('ul', { style: 'margin: 0; padding-left: 18px' });

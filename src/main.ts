@@ -16,6 +16,7 @@ import {
   loadSettings,
   mergeBackup,
   retireGeneratedPuzzles,
+  saveSettings,
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
@@ -33,6 +34,7 @@ import {
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
 import { buildStats } from './ui/stats.ts';
+import { paintThemeToggles } from './ui/theme-toggle.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
 import { applyBackground } from './ui/backgrounds.ts';
@@ -214,7 +216,20 @@ class App implements AppContext {
     });
   }
 
-  applyTheme(): void {
+  /**
+   * The one way the theme changes, from the button on the bar or the Theme row
+   * in Settings, so the dark theme to go back to is remembered either way and
+   * the button behind the panel is repainted too.
+   */
+  setTheme(theme: Theme): void {
+    this.settings.theme = theme;
+    if (theme !== 'day') this.settings.darkTheme = theme;
+    saveSettings(this.settings);
+    this.applyTheme();
+    paintThemeToggles(this.settings);
+  }
+
+  private applyTheme(): void {
     document.documentElement.dataset.theme = this.settings.theme;
     setThemeColour(THEME_COLOUR[this.settings.theme]);
   }

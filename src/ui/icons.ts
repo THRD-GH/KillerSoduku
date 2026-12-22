@@ -1,5 +1,27 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** An icon from its parts, sized by the stylesheet. The five on the main page's bar are Kakuro's drawings. */
+function icon(...parts: [string, Record<string, string>][]): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const [tag, attrs] of parts) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    svg.append(node);
+  }
+  return svg;
+}
+
+const line = {
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '1.6',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+};
+
 /**
  * The checkerboard that stands for transparency everywhere it is drawn — a
  * bordered square with alternate cells filled, so it reads as "what shows
@@ -207,29 +229,40 @@ const COG = ((): string => {
 })();
 
 /** Settings. */
-export function settingsIcon(size = 19): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.setAttribute('aria-hidden', 'true');
+export const settingsIcon = (): SVGSVGElement =>
+  icon(
+    ['path', { ...line, 'stroke-width': '1.4', d: COG }],
+    ['circle', { ...line, 'stroke-width': '1.4', cx: '8', cy: '8', r: '2.1' }],
+  );
 
-  const stroke = (node: SVGElement): SVGElement => {
-    node.setAttribute('fill', 'none');
-    node.setAttribute('stroke', 'currentColor');
-    node.setAttribute('stroke-width', '1.4');
-    node.setAttribute('stroke-linejoin', 'round');
-    return node;
-  };
-  const wheel = document.createElementNS(SVG_NS, 'path');
-  wheel.setAttribute('d', COG);
-  const hub = document.createElementNS(SVG_NS, 'circle');
-  hub.setAttribute('cx', '8');
-  hub.setAttribute('cy', '8');
-  hub.setAttribute('r', '2.1');
-  svg.append(stroke(wheel), stroke(hub));
-  return svg;
-}
+/** How to play: a question mark in a ring. */
+export const helpIcon = (): SVGSVGElement =>
+  icon(
+    ['circle', { ...line, cx: '8', cy: '8', r: '6.4' }],
+    ['path', { ...line, d: 'M6.1 6.2a1.95 1.95 0 1 1 2.75 1.78c-.55.25-.85.7-.85 1.3v.45' }],
+    ['circle', { cx: '8', cy: '11.6', r: '0.95', fill: 'currentColor' }],
+  );
+
+/** Stats: a chart of three bars, rising, on its baseline. */
+export const statsIcon = (): SVGSVGElement =>
+  icon(['path', { ...line, d: 'M2.5 14h11M4.5 11.5V9M8 11.5V5.5M11.5 11.5V2.5' }]);
+
+/** A crescent, for the dark themes: one disc bitten out of another of the same size. */
+export const moonIcon = (): SVGSVGElement =>
+  icon(['path', { ...line, d: 'M6.28 2.78A5.4 5.4 0 1 0 13.12 9.62A5.4 5.4 0 0 1 6.28 2.78Z' }]);
+
+/** The sun, for day: a disc and eight rays. */
+export const sunIcon = (): SVGSVGElement =>
+  icon(
+    ['circle', { ...line, cx: '8', cy: '8', r: '3.1' }],
+    [
+      'path',
+      {
+        ...line,
+        d: 'M8 1.4v1.5M8 13.1v1.5M1.4 8h1.5M13.1 8h1.5M3.35 3.35l1.05 1.05M11.6 11.6l1.05 1.05M12.65 3.35l-1.05 1.05M4.4 11.6l-1.05 1.05',
+      },
+    ],
+  );
 
 /** Home: the main screen, from anywhere that is not it. */
 export function homeIcon(size = 19): SVGSVGElement {
