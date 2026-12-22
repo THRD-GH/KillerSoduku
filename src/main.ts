@@ -8,7 +8,9 @@ import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
 import { keepScreenAwake } from './game/wakelock.ts';
 import { Game } from './game/state.ts';
 import {
+  allSaves,
   clearPuzzleLink,
+  importBackup,
   linkedPuzzle,
   loadHistory,
   loadSaveFor,
@@ -22,6 +24,7 @@ import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import {
   closeTopOverlay,
+  confirmDialog,
   onOverlayClose,
   onOverlayOpen,
   openOverlay,
@@ -34,6 +37,13 @@ import { buildStats } from './ui/stats.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
 import { applyBackground } from './ui/backgrounds.ts';
+import {
+  alreadyTaken,
+  clearGamesLink,
+  gamesInLink,
+  recordTaken,
+  unpackGames,
+} from './game/transfer.ts';
 import { previewFireworks } from './ui/celebration.ts';
 
 /** The browser chrome colour that matches each board, for the PWA title bar. */
@@ -386,8 +396,83 @@ class App implements AppContext {
   }
 }
 
-const host = document.querySelector<HTMLElement>('#app');
-if (host) new App(host);
+/** What a carried backup looks like from out here. */
+type Carried = { exportedAt?: string };
+
+const broughtLine = (counts: { history: number; saves: number }): string =>
+  `Brought over ${counts.history} puzzle${counts.history === 1 ? '' : 's'}` +
+  ` and ${counts.saves} unfinished game${counts.saves === 1 ? '' : 's'}`;
+
+/*
+ * Starting up is now three thoughts, in order.
+ *
+ * Leaving: the old GitHub Pages address hands its visitors to dandoku.com,
+ * games packed into the fragment, whenever the new home answers. Offline, or
+ * with the new home not serving, the game runs here exactly as before — an
+ * installed app does not go dark because a redirect could not be reached.
+ *
+ * Arriving: a link can carry a device's games. On a device with nothing of
+ * its own they are taken in before the app reads storage, so a shared `?p=`
+ * puzzle in the same link opens with the carried history already in place. A
+ * device with games of its own is asked first — replacing progress is the
+ * whole point when moving house and a shock when it is not — except when the
+ * delivery is the same snapshot this device already took, which the redirect
+ * sends on every visit and which is dropped without a word.
+ *
+ * Then the app itself.
+ */
+async function start(): Promise<void> {
+  /*
+   * The redirect off thrd-gh.github.io is wired in here in the step after
+   * this one — the reception below has to be live at dandoku.com first, or
+   * the carried games arrive at a copy that cannot read them. Solduku
+   * shipped both at once and its players landed on a fresh game until the
+   * hub redeployed.
+   */
+  const host = document.querySelector<HTMLElement>('#app');
+  if (!host) return;
+
+  const carried = gamesInLink();
+  let offered: Carried | null = null;
+  if (carried !== null) {
+    clearGamesLink();
+    try {
+      const backup = (await unpackGames(carried)) as Carried;
+      const empty = Object.keys(loadHistory()).length === 0 && allSaves().length === 0;
+      if (empty) {
+        const brought = importBackup(backup);
+        recordTaken(backup);
+        toast(broughtLine(brought));
+      } else if (!alreadyTaken(backup)) {
+        offered = backup;
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'That link does not carry Killer Sudoku games.');
+    }
+  }
+
+  const app = new App(host);
+
+  if (offered !== null) {
+    const backup = offered;
+    confirmDialog(
+      'This link carries games from another copy of Killer Sudoku. Replace the history, settings and unfinished games on this device with them?',
+      () => {
+        try {
+          const brought = importBackup(backup);
+          recordTaken(backup);
+          app.reload();
+          toast(broughtLine(brought));
+        } catch (error) {
+          toast(error instanceof Error ? error.message : 'Those games could not be brought over.');
+        }
+      },
+      'Bring them over',
+    );
+  }
+
+  registerUpdateNotice();
+}
 
 /*
  * Turned down for this sitting. A new version is not urgent — it is waiting in
@@ -397,7 +482,7 @@ if (host) new App(host);
  */
 let updateTurnedDown = false;
 
-registerServiceWorker(() => {
+const registerUpdateNotice = (): void => registerServiceWorker(() => {
   if (updateTurnedDown || document.querySelector('.update-notice')) return;
   const later = el('button', { class: 'btn' }, 'Later');
   const reload = el('button', { class: 'btn primary' }, 'Reload');
@@ -415,3 +500,5 @@ registerServiceWorker(() => {
   reload.addEventListener('click', () => location.reload());
   document.body.append(notice);
 });
+
+void start();
