@@ -1,6 +1,6 @@
 import { BELTS } from '../core/generator.ts';
 import type { Level } from '../core/types.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import { belt } from './belt.ts';
 

@@ -1,11 +1,12 @@
+import './kit/updates.css';
 import './style.css';
 import './styles/responsive.css';
 import type { Level, PuzzleId, Source } from './core/types.ts';
 import { formatPuzzleId } from './core/types.ts';
 import { getPuzzle, prefetch } from './game/generate.ts';
 import { packCounts } from './game/packs.ts';
-import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
-import { keepScreenAwake } from './game/wakelock.ts';
+import { registerServiceWorker } from './kit/updates.ts';
+import { keepScreenAwake } from './kit/wakelock.ts';
 import { Game } from './game/state.ts';
 import {
   clearPuzzleLink,
@@ -18,7 +19,7 @@ import {
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
-import { clear, el } from './ui/dom.ts';
+import { clear, el, setThemeColour } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import {
@@ -432,34 +433,7 @@ async function start(): Promise<void> {
 
   new App(host);
 
-  registerUpdateNotice();
+  registerServiceWorker({ later: 'btn', reload: 'btn primary' });
 }
-
-/*
- * Turned down for this sitting. A new version is not urgent — it is waiting in
- * the service worker either way and comes up on the next launch — and reloading
- * mid-puzzle to collect it is the app taking the grid off you over something
- * that could have waited.
- */
-let updateTurnedDown = false;
-
-const registerUpdateNotice = (): void => registerServiceWorker(() => {
-  if (updateTurnedDown || document.querySelector('.update-notice')) return;
-  const later = el('button', { class: 'btn' }, 'Later');
-  const reload = el('button', { class: 'btn primary' }, 'Reload');
-  const notice = el(
-    'div',
-    { class: 'update-notice', role: 'status' },
-    el('span', {}, 'A new version is ready.'),
-    later,
-    reload,
-  );
-  later.addEventListener('click', () => {
-    updateTurnedDown = true;
-    notice.remove();
-  });
-  reload.addEventListener('click', () => location.reload());
-  document.body.append(notice);
-});
 
 void start();

@@ -1,5 +1,5 @@
-import { el } from './dom.ts';
-import { fireworks } from './fireworks.ts';
+import { el } from '../kit/dom.ts';
+import { fireworks } from '../kit/fireworks.ts';
 import { openOverlay } from './overlay.ts';
 
 /**

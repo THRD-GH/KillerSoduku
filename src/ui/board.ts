@@ -3,7 +3,7 @@ import type { Game } from '../game/state.ts';
 import type { Settings } from '../game/storage.ts';
 import { cageOutlinePath } from './cage-outline.ts';
 import type { Notch } from './cage-outline.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

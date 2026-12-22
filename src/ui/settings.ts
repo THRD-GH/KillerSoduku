@@ -1,6 +1,6 @@
 import { NEW_POOL_SIZES, exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import type { KeypadSide, Settings, Theme } from '../game/storage.ts';
-import { clear, el } from './dom.ts';
+import { clear, el } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from './backgrounds.ts';
 import { previewFireworks } from './celebration.ts';

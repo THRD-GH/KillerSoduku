@@ -13,15 +13,15 @@ import {
   saveHistory,
   saveSettings,
 } from '../game/storage.ts';
-import { keepScreenAwake } from '../game/wakelock.ts';
+import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
-import { clear, el, formatTime, shortTime } from './dom.ts';
+import { clear, el, formatTime, shortTime } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { cellName, describeTechnique, explainStep } from './explain.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';
 import type { Step } from '../core/techniques.ts';
 import { bindTap } from './pointer.ts';
-import { fireworks } from './fireworks.ts';
+import { fireworks } from '../kit/fireworks.ts';
 import { openSumCalculator } from './sumcalc.ts';
 import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';

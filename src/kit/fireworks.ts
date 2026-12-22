@@ -1,11 +1,8 @@
 /*
  * Fireworks above a dojo, for a solved puzzle.
  *
- * Self-contained on purpose — no imports, no stylesheet, nothing Kakuro-shaped
- * — so the other DanDoku games can take the file as it is. It styles its own
- * canvases, takes the dojo's colours from the house tokens every one of them
- * defines, and the one thing it needs from the page, the panel to stand on, is
- * passed in.
+ * It needs no stylesheet. The dojo's colours come from the colour names every
+ * game's stylesheet defines, and the panel it stands on is passed in.
  *
  * Three layers, all gone when the show is: a night sky, darkened so the colours
  * read over anything, even a board of dark clue squares; the canvas where the
@@ -427,8 +424,8 @@ function burst(particles: Particle[], flashes: Flash[], rocket: Rocket): void {
 
 /**
  * The dojo, in units of its own width: x from -0.5 to 0.5 across it, y rising
- * from its base as it goes negative. Each solid part is filled on its own —
- * overlapping sub-paths wound opposite ways would cancel under one fill — the
+ * from its base as it goes negative. Each solid part is filled on its own,
+ * because overlapping sub-paths wound opposite ways would cancel under one fill;
  * walls in paper, the roofs in a wash, the curtain in coral, and everything is
  * then drawn over in ink.
  */

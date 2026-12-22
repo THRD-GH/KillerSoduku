@@ -2,7 +2,7 @@ import { BELTS, LEVELS } from '../core/generator.ts';
 import type { Level, Source } from '../core/types.ts';
 import { SOURCES, displayPuzzleId, sourceLabel } from '../core/types.ts';
 import { allSaves, levelStats, unplayedNumbers } from '../game/storage.ts';
-import { buildStamp, clear, el, formatTime } from './dom.ts';
+import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import { belt } from './belt.ts';

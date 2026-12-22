@@ -1,6 +1,6 @@
 import { findCombos, maxSum, minSum } from '../core/combos.ts';
 import { bit, maskToDigits } from '../core/grid.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { transparencyIcon } from './icons.ts';
 import { openOverlay } from './overlay.ts';
 

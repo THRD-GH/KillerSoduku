@@ -1,4 +1,4 @@
-import { clear, el } from './dom.ts';
+import { clear, el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 
 const TUTORIAL_KEY = 'ks:v1:tutorial-complete';
