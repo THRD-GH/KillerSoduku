@@ -94,6 +94,48 @@
     grid-template-columns: 176px minmax(0, calc(50% + 26px));
   }
 
+  /* On the narrower phones the pools need that room for their counts. */
+  @media (max-width: 799px) {
+    .screen.menu .level {
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+
+    .screen.menu .source {
+      gap: 4px;
+      padding-inline: 6px;
+    }
+  }
+
+  /* No room for one at all on the very smallest, and half a number is worse. */
+  @media (max-width: 619px) {
+    .screen.menu .source-meta {
+      display: none;
+    }
+  }
+
+  /*
+   * The calculator whole, with nothing under its footer: the slider goes beside
+   * the buttons instead of over them, and the panel may use the full height.
+   */
+  .overlay.bottom-sheet .panel.calc {
+    max-height: calc(100dvh - 16px);
+  }
+
+  .calc .panel-footer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+  }
+
+  .calc .panel-footer .btn {
+    padding-block: 9px;
+  }
+
+  @media (max-height: 340px) {
+    .calc-keys {
+      height: 132px;
+    }
+  }
+
   .screen.menu > .hint-line {
     display: none;
   }

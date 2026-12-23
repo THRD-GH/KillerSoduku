@@ -1,6 +1,6 @@
 import { NEW_POOL_SIZES, exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import type { KeypadSide, Settings, Theme } from '../game/storage.ts';
-import { clear, el } from '../kit/dom.ts';
+import { clear, el, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from './backgrounds.ts';
 import type { AppContext } from './app-context.ts';
@@ -326,10 +326,16 @@ export function openSettings(ctx: AppContext): void {
       void chosen
         .text()
         .then((text) => {
-          const counts = importBackup(JSON.parse(text) as unknown);
+          let data: unknown;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            throw new Error('That is not a Killer Sudoku backup');
+          }
+          const counts = importBackup(data);
           close();
           ctx.reload();
-          toast(`Restored ${counts.history} puzzles and ${counts.saves} games`);
+          toast(`Restored ${many(counts.history, 'puzzle')} and ${many(counts.saves, 'game')}`);
         })
         .catch((err: unknown) => {
           toast(err instanceof Error ? err.message : 'Could not read that file');

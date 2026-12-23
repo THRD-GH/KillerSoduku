@@ -22,10 +22,10 @@ import type { AppContext } from './app-context.ts';
  * back in the pool. Tap a pink row to be asked about putting it back, or hold it
  * to do so at once.
  */
-export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
+export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLElement {
   const screen = el('div', { class: 'screen' });
   let level = initial;
-  let source: Source = 'classic';
+  let source = pool;
 
   /*
    * Where the way out leads. Opened from a puzzle, both routes hand that

@@ -283,7 +283,7 @@ class App implements AppContext {
     this.syncGuard();
   }
 
-  goStats(level: Level): void {
+  goStats(level: Level, source: Source = 'classic'): void {
     // Read before mounting, which is what takes the play screen down. Set
     // before building, which is what reads it to label its way out.
     const from = this.play?.puzzleId ?? null;
@@ -291,7 +291,7 @@ class App implements AppContext {
     this.onMenu = false;
     this.armBack();
     this.statsReturn = from;
-    this.mount(buildStats(this, level));
+    this.mount(buildStats(this, level, source));
   }
 
   /**

@@ -138,9 +138,9 @@ function buildLevelPanel(ctx: AppContext, level: Level): HTMLElement {
       el(
         'span',
         { class: 'source-meta' },
-        size === 0
-          ? 'not installed'
-          : `${left} left${stat.averageMs === null ? '' : ` · ${formatTime(stat.averageMs)}`}`,
+        el('span', {}, size === 0 ? 'not installed' : `${left} left`),
+        // Its own piece, so that it can give way whole where there is no room.
+        size === 0 || stat.averageMs === null ? null : el('span', {}, ` · ${formatTime(stat.averageMs)}`),
       ),
     );
     if (size > 0) {

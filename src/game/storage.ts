@@ -611,7 +611,8 @@ export function puzzleLink(id: PuzzleId): string {
 /** The puzzle named in ?p=, if the address bar carries one. */
 export function linkedPuzzle(): PuzzleId | null {
   const asked = new URLSearchParams(window.location.search).get('p');
-  return asked === null ? null : parsePuzzleId(asked.trim().toUpperCase());
+  // With or without the K that the number has on screen.
+  return asked === null ? null : parsePuzzleId(asked.trim().toUpperCase().replace(/^K/, ''));
 }
 
 /** Drop ?p= once it has been acted on, so a refresh does not reopen it. */

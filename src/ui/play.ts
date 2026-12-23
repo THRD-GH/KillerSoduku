@@ -17,7 +17,7 @@ import {
 } from '../game/storage.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
-import { clear, el, formatTime, shortTime } from '../kit/dom.ts';
+import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { cellName, describeTechnique, explainStep } from './explain.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';
@@ -148,7 +148,7 @@ export class PlayScreen {
 
     if (ctx.settings.lazyMode && game.filledCount === 0) {
       const filled = game.fillSingleCombinationCages();
-      if (filled > 0) toast(`Lazy mode filled ${filled} candidate cells`);
+      if (filled > 0) toast(`Lazy mode filled ${many(filled, 'candidate cell')}`);
     }
 
     if (saved) this.keep();
@@ -646,7 +646,7 @@ export class PlayScreen {
       toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
       return;
     }
-    toast(filled > 0 ? `Candidates updated in ${filled} cells` : 'Candidates already up to date');
+    toast(filled > 0 ? `Candidates updated in ${many(filled, 'cell')}` : 'Candidates already up to date');
     this.render();
     this.scheduleSave();
   }
@@ -693,7 +693,7 @@ export class PlayScreen {
       toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
       return;
     }
-    toast(filled > 0 ? `Pencilled ${filled} cells` : 'Candidates already up to date');
+    toast(filled > 0 ? `Pencilled ${many(filled, 'cell')}` : 'Candidates already up to date');
     this.render();
     this.scheduleSave();
   }
@@ -775,7 +775,7 @@ export class PlayScreen {
                 mask,
                 this.ctx.settings,
               );
-              toast(filled > 0 ? `Filled ${filled} cells` : 'That cage is already complete');
+              toast(filled > 0 ? `Filled ${many(filled, 'cell')}` : 'That cage is already complete');
               this.afterMove();
             }
           : undefined,
@@ -823,7 +823,7 @@ export class PlayScreen {
     clear(this.tallyBox);
     this.tallyBox.append(
       document.createTextNode(String(this.tallyTotal)),
-      el('small', {}, this.tallyCages.size === 0 ? 'Tally' : `${this.tallyCages.size} cages`),
+      el('small', {}, this.tallyCages.size === 0 ? 'Tally' : many(this.tallyCages.size, 'cage')),
     );
   }
 
@@ -915,8 +915,7 @@ export class PlayScreen {
         el(
           'p',
           { class: 'summary' },
-          `${this.game.hints} hint${this.game.hints === 1 ? '' : 's'}, ` +
-            `${this.game.checks} check${this.game.checks === 1 ? '' : 's'}`,
+          `${many(this.game.hints, 'hint')}, ${many(this.game.checks, 'check')}`,
         ),
         el('div', { class: 'actions won-actions' }, menu, insights, again),
       );
@@ -1052,12 +1051,12 @@ export class PlayScreen {
             gap === null ? 'no average yet' : gap > 0 ? 'faster' : 'slower',
           ),
         ),
-        el('p', { class: 'section-label' }, `What it took: ${total} deductions`),
+        el('p', { class: 'section-label' }, `What it took: ${many(total, 'deduction')}`),
         list,
         el(
           'p',
           { class: 'summary' },
-          `${this.game.hints} hints and ${this.game.checks} checks used`,
+          `${many(this.game.hints, 'hint')} and ${many(this.game.checks, 'check')} used`,
         ),
         el('div', { class: 'panel-footer' }, back),
       );
@@ -1286,7 +1285,7 @@ export class PlayScreen {
       { label: 'Share this puzzle', run: () => this.shareLink() },
       { label: 'Settings', run: () => this.ctx.openSettings() },
       { label: 'Help', run: () => this.ctx.openHelp() },
-      { label: 'Stats', run: () => this.ctx.goStats(this.game.puzzle.difficulty as Level) },
+      { label: 'Stats', run: () => this.ctx.goStats(this.game.id.level, this.game.id.source) },
     ]);
   }
 

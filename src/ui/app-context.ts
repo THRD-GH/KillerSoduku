@@ -26,7 +26,7 @@ export interface AppContext {
   /** Repaint the board in place, e.g. after a highlighting setting changes. */
   refreshBoard(): void;
   goMenu(): void;
-  goStats(level: Level): void;
+  goStats(level: Level, source?: Source): void;
   /** The puzzle Stats was opened from, if it was opened from one. */
   statsReturn: PuzzleId | null;
   /** Leave Stats: back to that puzzle if there is one, otherwise the menu. */

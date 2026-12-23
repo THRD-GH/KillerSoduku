@@ -1247,11 +1247,16 @@ textarea {
   color: var(--dim);
   font-size: 11.5px;
   line-height: 1.2;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  /* One line high. An average that does not fit beside the count wraps out of
+     sight whole, where it used to be cut off in the middle, or the count was. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  height: 1.2em;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: pre;
 }
 
 /* On the narrowest phones that keep the pools beside the belt, a count with an
