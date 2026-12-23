@@ -1386,6 +1386,11 @@ textarea {
   box-shadow: 8px 8px 0 var(--shadow);
 }
 
+/* The panel takes the focus when it opens, so that no button has it. */
+.panel:focus {
+  outline: none;
+}
+
 .panel h2 {
   margin: 0 0 10px;
   font-size: 21px;

@@ -60,6 +60,21 @@ const TAP_GUARD_MS = 400;
  */
 const STRAY_RADIUS_PX = 48;
 
+/** Everything in a panel that Tab can stop at, in order. */
+const stopsIn = (root: HTMLElement): HTMLElement[] =>
+  [
+    ...root.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ),
+  ].filter((node) => !node.hasAttribute('disabled') && node.getClientRects().length > 0);
+
+let serial = 0;
+
+/**
+ * An open panel has the keyboard to itself: the focus goes into it, Tab stays
+ * inside, and the focus goes back to where it was when the panel closes. It is
+ * announced as a dialog with its heading as its name.
+ */
 export function openOverlay(
   build: (close: () => void) => HTMLElement,
   opts: {
@@ -70,6 +85,7 @@ export function openOverlay(
   } = {},
 ): () => void {
   const dismissable = opts.dismissable ?? true;
+  const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const backdrop = el('div', {
     class: `overlay${opts.overlayClass ? ` ${opts.overlayClass}` : ''}`,
   });
@@ -131,6 +147,7 @@ export function openOverlay(
     const at = stack.indexOf(entry);
     if (at < 0) return;
     stack.splice(at, 1);
+    if (before && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
     opts.onClosed?.();
     onClose?.();
   };
@@ -138,7 +155,20 @@ export function openOverlay(
   stack.push(entry);
   onOpen?.();
 
+  /** Round and round inside the panel, and back into it from outside. */
+  const keepTabInside = (e: KeyboardEvent): void => {
+    const stops = stopsIn(panel);
+    const active = document.activeElement;
+    const inside = active !== panel && panel.contains(active);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (first && inside && active !== (e.shiftKey ? first : last)) return;
+    e.preventDefault();
+    ((e.shiftKey ? last : first) ?? panel).focus();
+  };
+
   const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Tab' && stack[stack.length - 1] === entry) keepTabInside(e);
     if (e.key !== 'Escape' || !dismissable) return;
     /*
      * Only the panel on top answers, and it answers alone. Every open panel has
@@ -151,7 +181,16 @@ export function openOverlay(
     close();
   };
 
-  backdrop.append(build(close));
+  const panel = build(close);
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  const name = panel.querySelector('h2') ?? panel.querySelector('p');
+  if (name) {
+    name.id ||= `ks-panel-${++serial}`;
+    panel.setAttribute('aria-labelledby', name.id);
+  }
+  panel.tabIndex = -1;
+  backdrop.append(panel);
   if (dismissable) {
     // No guard check here: a press belonging to the gesture that opened this
     // panel never gets this far, and anything that does is a deliberate tap
@@ -162,6 +201,8 @@ export function openOverlay(
   }
   document.addEventListener('keydown', onKey, true);
   document.body.append(backdrop);
+  // The panel itself, not its first button: a second Enter must press nothing.
+  panel.focus({ preventScroll: true });
   return close;
 }
 
