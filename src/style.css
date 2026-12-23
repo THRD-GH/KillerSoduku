@@ -385,6 +385,9 @@ textarea {
   place-items: center;
   gap: 3px;
   background: var(--panel-2);
+  /* The house is drawn in the button's own colour, and a button that is not
+     given one has the browser's black. */
+  color: var(--text);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   cursor: pointer;
