@@ -1055,7 +1055,7 @@ textarea {
      banner rather than a button — and a target that wide is no easier to hit
      than one at half of it. The picker beside each one is paid for on top, so
      it is the button itself that comes out at half. */
-  grid-template-columns: 150px minmax(0, calc(50% + 26px));
+  grid-template-columns: 150px minmax(0, calc(50% + 36px));
   align-items: start;
   /* The slack goes between the belt and the pools, not after them: capping the
      pools at half the row left them stranded in the middle with a margin of
@@ -1203,7 +1203,7 @@ textarea {
 
 /* Opens the puzzle-number picker for that pool. */
 .pick {
-  flex: 0 0 22px;
+  flex: 0 0 32px;
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -1259,12 +1259,19 @@ textarea {
   white-space: pre;
 }
 
-/* On the narrowest phones that keep the pools beside the belt, a count with an
-   average after it needs every pixel of its button. */
-@media (min-width: 360px) and (max-width: 374px) {
+/* On a phone that keeps the pools beside the belt, a count with an average after
+   it needs every pixel of its button. */
+@media (min-width: 360px) and (max-width: 429px) {
   .source {
     gap: 4px;
     padding-inline: 6px;
+  }
+}
+
+/* And on the narrowest of them the # beside it gives some up as well. */
+@media (min-width: 360px) and (max-width: 374px) {
+  .pick {
+    flex-basis: 24px;
   }
 
   .source-name {
@@ -1367,7 +1374,7 @@ textarea {
   flex: 1 1 auto;
   min-width: 0;
   accent-color: var(--accent);
-  height: 20px;
+  height: 24px;
 }
 
 .footer-buttons {
@@ -2171,7 +2178,9 @@ textarea {
 .tutorial-progress { color: var(--accent); letter-spacing: 5px; margin: 12px 0; }
 .tutorial-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tutorial-skip {
-  margin-top: 12px;
+  margin-top: 6px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
   background: transparent;
   color: var(--dim);
@@ -2571,7 +2580,7 @@ body.has-bg .screen {
 .bg-dim input[type='range'] {
   flex: 1 1 auto;
   min-width: 0;
-  height: 22px;
+  height: 24px;
   accent-color: var(--coral);
 }
 

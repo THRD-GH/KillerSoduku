@@ -91,7 +91,7 @@
   /* A wider lane for the belt and its name: the 150px one was cut for a 375px
      phone, and at 440px a panel "Yellow belt" was running out of dots. */
   .screen.menu .level {
-    grid-template-columns: 176px minmax(0, calc(50% + 26px));
+    grid-template-columns: 176px minmax(0, calc(50% + 36px));
   }
 
   /* On the narrower phones the pools need that room for their counts. */
