@@ -6,7 +6,7 @@ import { belt } from './belt.ts';
 
 const LEVEL_GUIDE: Record<Level, { lead: string; techniques: string[] }> = {
   1: {
-    lead: 'Direct logic and the core Killer Sudoku toolkit.',
+    lead: 'Singles, cage totals and locked candidates.',
     techniques: ['Singles in rows, columns and boxes', 'Cage totals and possible combinations', 'Locked candidates and cage consistency'],
   },
   2: {
@@ -22,12 +22,12 @@ const LEVEL_GUIDE: Record<Level, { lead: string; techniques: string[] }> = {
     techniques: ['Innies and outies across any shape of units', 'Cages measured across a unit edge', 'X-wing patterns'],
   },
   5: {
-    lead: 'Extends beyond the named technique stack.',
-    techniques: ['All techniques from earlier levels', 'Occasional enhanced logical deduction for the remaining cells'],
+    lead: 'Some cells need more than the named techniques.',
+    techniques: ['All techniques from earlier levels', 'A few cells that the named techniques cannot settle'],
   },
   6: {
-    lead: 'The most resistant puzzles in the collection.',
-    techniques: ['All techniques from earlier levels', 'Sustained enhanced logical deduction for the remaining cells'],
+    lead: 'The hardest puzzles here.',
+    techniques: ['All techniques from earlier levels', 'Many cells that the named techniques cannot settle'],
   },
 };
 

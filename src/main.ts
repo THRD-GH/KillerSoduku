@@ -404,7 +404,7 @@ class App implements AppContext {
           el(
             'p',
             { class: 'summary' },
-            id.source === 'classic' ? 'One moment.' : 'Generating and proving it has one solution.',
+            id.source === 'classic' ? 'One moment.' : 'Making the puzzle. This can take a while on the higher belts.',
           ),
           el('div', { class: 'panel-footer' }, cancel),
         );

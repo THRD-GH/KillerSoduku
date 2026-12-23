@@ -66,7 +66,7 @@ const SECTIONS: [string, string[]][] = [
   [
     'Levels and puzzle numbers',
     [
-      'Six belts, white through black. Each has two pools: Classic plays hand-picked grids, while New generates grids deterministically from their level and number.',
+      'Six belts, white through black. Each has two pools: Classic plays hand-picked grids, while New makes each grid from its level and number.',
       'Tap a pool to play a random puzzle from it, hold to choose a number.',
       'Classic puzzles are numbered 3-10; New ones 3-N10. Either way the number always gives the same puzzle on every device.',
       'The two pools keep separate history. Only unplayed puzzles are offered. To play one again, tap its pink row in Stats and put it back in the pool.',
