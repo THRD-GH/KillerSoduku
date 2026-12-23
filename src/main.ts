@@ -276,6 +276,8 @@ class App implements AppContext {
    * leaves the button looking dead with nothing to show for the press.
    */
   goMenu(): void {
+    // The last entry is written before the page is built, which reads the saves.
+    this.play?.flushSave();
     this.ticket += 1;
     this.onMenu = true;
     this.statsReturn = null;
@@ -284,6 +286,8 @@ class App implements AppContext {
   }
 
   goStats(level: Level, source: Source = 'classic'): void {
+    // As in goMenu: the lists on the page are read from the saves.
+    this.play?.flushSave();
     // Read before mounting, which is what takes the play screen down. Set
     // before building, which is what reads it to label its way out.
     const from = this.play?.puzzleId ?? null;
