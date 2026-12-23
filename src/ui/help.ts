@@ -19,7 +19,7 @@ const SECTIONS: [string, string[]][] = [
       'Tap a candidate again to take it out.',
       'Hold a digit, or double-tap it, to make it the answer. Any candidates in the cell are cleared.',
       'An answer entered this way also takes that digit out of the candidates in its row, column, box and cage. A plain tap never does. One undo takes back the answer and puts those candidates back. Turn it off with “Tidy candidates” in Settings.',
-      'Hold CLEAR, or double-tap it, to empty a cell.',
+      'Hold CLEAR to empty a cell.',
       'The selected cell’s cage total and candidates are echoed in the title bar.',
     ],
   ],

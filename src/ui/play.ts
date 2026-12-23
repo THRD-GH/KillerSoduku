@@ -256,16 +256,15 @@ export class PlayScreen {
     bindTap(clearKey, {
       onTap: () => this.tapClear(),
       onLong: () => this.doClear(),
-      onDouble: () => this.doClear(),
+      doubleTap: false,
     });
 
     bindTap(this.tallyBox, {
       onTap: () => this.addCage(),
       onLong: () => this.resetTally(),
-      // Counting two cages in quick succession is two taps here, and without
-      // this the second would fall through to the long-press action and wipe
-      // the running total. Holding is the only way to clear it.
-      onDouble: () => undefined,
+      // Counting two cages in quick succession is two taps here, and must not
+      // wipe the running total. Holding is the only way to clear it.
+      doubleTap: false,
     });
     bindTap(this.timerBox, {
       onTap: () => {
@@ -355,27 +354,28 @@ export class PlayScreen {
 
   private buildActions(): HTMLElement {
     const check = el('button', { class: 'btn aid' }, 'Check');
-    // These can be set to long-click only, to stop stray taps spoiling a run.
+    /*
+     * These can be set to need a hold, to stop stray taps spoiling a run. Then
+     * nothing quick sets them off, a double-tap included: that is the very
+     * rhythm a game is finished with.
+     */
     bindTap(check, {
       onTap: () =>
         this.ctx.settings.checkNeedsLongClick
-          ? this.nag('Check', 'check the grid', false)
+          ? this.nag('Check', 'check the grid')
           : this.doCheck(),
       onLong: () => this.doCheck(),
-      // Without this a double-click falls through to the long-press action,
-      // which let the finishing rhythm of a game walk straight through the
-      // guard and spend a check.
-      onDouble: () => undefined,
+      doubleTap: false,
     });
 
     const hint = el('button', { class: 'btn aid' }, 'Hint');
     bindTap(hint, {
       onTap: () =>
         this.ctx.settings.hintNeedsLongClick
-          ? this.nag('Hint', 'take a hint', false)
+          ? this.nag('Hint', 'take a hint')
           : this.doHint(),
       onLong: () => this.doHint(),
-      onDouble: () => undefined,
+      doubleTap: false,
     });
 
     this.undoBtn.append(undoArrow());
@@ -386,6 +386,7 @@ export class PlayScreen {
           ? this.nag('Undo', 'undo that move')
           : this.doUndo(),
       onLong: () => this.doUndo(),
+      doubleTap: false,
     });
     bindTap(this.redoBtn, {
       onTap: () =>
@@ -393,6 +394,7 @@ export class PlayScreen {
           ? this.nag('Redo', 'redo that move')
           : this.doRedo(),
       onLong: () => this.doRedo(),
+      doubleTap: false,
     });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 
@@ -421,16 +423,10 @@ export class PlayScreen {
   /**
    * One shape for every guarded button, so they read as one rule rather than
    * four. Naming the button matters when the message appears at the bottom of
-   * the screen and the finger is somewhere else, and the double-click is worth
-   * saying: bindTap sends a double-click to the long-press action, so it works
-   * on all of them, not just CLEAR where it was the only one being mentioned.
+   * the screen and the finger is somewhere else.
    */
-  private nag(button: string, action: string, doubleWorks = true): void {
-    // Only promise the double-click where it is honoured. Check and Hint answer
-    // to a hold alone: both are counted against the puzzle, and the double-tap
-    // is the very rhythm a game is finished with, so a stray one was setting
-    // off the thing the guard exists to prevent.
-    toast(doubleWorks ? `Hold ${button} (or double-tap) to ${action}` : `Hold ${button} to ${action}`);
+  private nag(button: string, action: string): void {
+    toast(`Hold ${button} to ${action}`);
   }
 
   private tapDigit(digit: number): void {

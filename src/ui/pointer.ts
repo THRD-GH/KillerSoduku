@@ -1,7 +1,13 @@
 export interface TapOptions {
   onTap?: (index: number) => void;
-  /** Long-press. Double-click is treated as the same gesture. */
+  /** Long-press. A double-tap is the same gesture unless `doubleTap` is off. */
   onLong?: (index: number) => void;
+  /**
+   * Whether a quick second tap stands in for a hold. On by default: on a digit
+   * it is the quicker way to force an answer. Off for a tool, where a hold is
+   * asked for precisely so that nothing quick sets it off.
+   */
+  doubleTap?: boolean;
   /** Fired on double-click when a tap has already been delivered for it. */
   onDouble?: (index: number) => void;
   longMs?: number;
@@ -91,6 +97,12 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
    */
   const recentTaps: { index: number; at: number }[] = [];
 
+  /** The second tap of a pair, once the caller has had both. */
+  const double = (i: number): void => {
+    if (opts.doubleTap === false) return;
+    (opts.onDouble ?? opts.onLong)?.(i);
+  };
+
   const index = (e: Event): number => (indexOf ? indexOf(e) : 0);
 
   const cancel = (): void => {
@@ -153,7 +165,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     // the stronger action — see doubleDigit.
     if (isDouble) {
       recentTaps.length = 0;
-      (opts.onDouble ?? opts.onLong)?.(i);
+      double(i);
     }
   });
 
@@ -179,7 +191,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     if (!sameTargetTwice) return;
 
     recentTaps.length = 0;
-    (opts.onDouble ?? opts.onLong)?.(i);
+    double(i);
   });
 
   /*
