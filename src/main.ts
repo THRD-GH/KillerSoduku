@@ -9,7 +9,9 @@ import { registerServiceWorker } from './kit/updates.ts';
 import { keepScreenAwake } from './kit/wakelock.ts';
 import { Game } from './game/state.ts';
 import {
+  cachedIds,
   clearPuzzleLink,
+  isLocked,
   linkedPuzzle,
   loadHistory,
   loadSaveFor,
@@ -317,13 +319,54 @@ class App implements AppContext {
     return source === 'classic' ? (this.packCounts?.[level] ?? 0) : this.newPoolSize;
   }
 
+  /** The number to be dealt next from each level and pool, once one is picked. */
+  private upNext = new Map<string, number>();
+
+  /**
+   * Pick the next puzzle, and keep to it: the one made in advance while a
+   * puzzle is being played has to be the one that is dealt, or the wait it was
+   * meant to save comes anyway. It is picked again once it has been played, or
+   * has fallen outside a pool made smaller. `not` is the puzzle on screen.
+   */
+  private nextNumber(level: Level, source: Source, not?: number): number | null {
+    const key = `${level} ${source}`;
+    const size = this.poolSize(level, source);
+    const held = this.upNext.get(key);
+    if (
+      held !== undefined &&
+      held !== not &&
+      held <= size &&
+      !isLocked(this.history, { level, number: held, source })
+    ) {
+      return held;
+    }
+
+    const pool = unplayedNumbers(this.history, level, source, size);
+    const others = pool.filter((n) => n !== not);
+    let choice = others.length > 0 ? others : pool;
+    // One that was made and never opened, before the page was last closed.
+    if (source === 'new') {
+      const made = cachedIds();
+      const ready = choice.filter((n) => {
+        const id = formatPuzzleId({ level, number: n, source });
+        return made.has(id) && this.history[id] === undefined;
+      });
+      if (ready.length > 0) choice = ready;
+    }
+    if (choice.length === 0) return null;
+    const number = choice[Math.floor(Math.random() * choice.length)];
+    this.upNext.set(key, number);
+    return number;
+  }
+
   playRandom(level: Level, source: Source): void {
-    const pool = unplayedNumbers(this.history, level, source, this.poolSize(level, source));
-    if (pool.length === 0) {
+    const here = this.play?.puzzleId;
+    const not = here?.level === level && here.source === source ? here.number : undefined;
+    const number = this.nextNumber(level, source, not);
+    if (number === null) {
       toast('Every puzzle in this pool has been played. Release some in Stats.');
       return;
     }
-    const number = pool[Math.floor(Math.random() * pool.length)];
     this.playPuzzle({ level, number, source });
   }
 
@@ -356,13 +399,6 @@ class App implements AppContext {
       .then((puzzle) => {
         close();
         this.startGame(new Game(id, puzzle));
-        const pool = unplayedNumbers(
-          this.history,
-          id.level,
-          id.source,
-          this.poolSize(id.level, id.source),
-        ).filter((n) => n !== id.number);
-        if (pool.length > 0) prefetch({ level: id.level, number: pool[0], source: id.source });
       })
       .catch((err: unknown) => {
         close();
@@ -391,6 +427,12 @@ class App implements AppContext {
     const screen = new PlayScreen(this, game);
     this.play = screen;
     this.root.append(screen.root);
+
+    // Make the next one while this one is being played.
+    const { level, number, source } = game.id;
+    const next = this.nextNumber(level, source, number);
+    if (next !== null && next !== number) prefetch({ level, number: next, source });
+
     openFirstGameTutorial();
   }
 }

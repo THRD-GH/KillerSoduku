@@ -719,6 +719,9 @@ export function cachedPuzzle(id: PuzzleId): Puzzle | null {
   return liveCache().puzzles[formatPuzzleId(id)] ?? null;
 }
 
+/** The ids of every puzzle kept, read once: asking one at a time parses them all each time. */
+export const cachedIds = (): Set<string> => new Set(Object.keys(liveCache().puzzles));
+
 export function cachePuzzle(id: PuzzleId, puzzle: Puzzle): void {
   const cache = liveCache();
   const keys = Object.keys(cache.puzzles);
