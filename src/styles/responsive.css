@@ -4,10 +4,14 @@
 }
 
 /*
- * Side by side only when the window is genuinely short: a phone or a tablet
- * held landscape, where stacking would push the controls off the bottom of the
- * screen. A desktop window is landscape too, but it has height to spare, and
- * there the board belongs above the controls exactly as it does in portrait.
+ * Side by side only when the window is genuinely short: a phone held landscape,
+ * or a laptop window lower than the 790px that the full-size board needs with
+ * the controls under it. A higher desktop window is landscape too, but there the
+ * board belongs above the controls exactly as it does in portrait.
+ *
+ * What is only for a phone comes first, then what a phone and a laptop share,
+ * then what is only for a laptop. play.ts asks the second question too
+ * (`compact`), so the two conditions change together.
  *
  * Height is the scarce thing here, so the board takes the full height of the
  * screen and the title bar moves into the column beside it, above the keys —
@@ -149,6 +153,14 @@
   .screen.play {
     /* 16px is the page padding; 336px reserves the controls column and gap. */
     --board: min(calc(100dvh - 16px), calc(100vw - 336px), 720px);
+  }
+}
+
+/* ---------- beside the board: a phone held landscape, and a low laptop window ---------- */
+
+@media (orientation: landscape) and (max-height: 560px),
+  (min-height: 560.02px) and (max-height: 789.98px) and (min-aspect-ratio: 11/10) {
+  .screen.play {
     max-width: none;
     width: 100%;
     height: 100dvh;
@@ -396,5 +408,209 @@
 
   .pause-btn {
     flex: 0 0 42px;
+  }
+}
+
+/* ---------- a laptop window, too low for the board with everything under it ---------- */
+
+/*
+ * The controls beside the board, with room for keys and names of a readable
+ * size. On the body, because the panels that go over the column need to know
+ * where the board is, and they are not inside the play screen.
+ */
+@media (min-height: 560.02px) and (max-height: 789.98px) and (min-aspect-ratio: 11/10) {
+  body {
+    /* The page padding, and with a picture behind it the frame as well. */
+    --edge: 16px;
+    /* 278px is the controls column and the gap beside it. */
+    --board: min(calc(100dvh - var(--edge)), calc(100vw - var(--edge) - 278px), 720px);
+    /* From the side of the window to the board and its column, centred. */
+    --beside: calc((100vw - var(--board) - 278px) / 2);
+  }
+
+  body.has-bg {
+    --edge: 40px;
+  }
+
+  /* As high as the board, so that the column ends where the board does. */
+  .screen.play {
+    height: calc(var(--board) + 16px);
+    column-gap: 14px;
+  }
+
+  body.has-bg .screen.play {
+    width: fit-content;
+    height: calc(var(--board) + 20px);
+    grid-template-columns: var(--board) 264px;
+  }
+
+  :root[data-keypad='left'] body.has-bg .screen.play {
+    grid-template-columns: 264px var(--board);
+  }
+
+  .screen.play > .titlebar {
+    min-height: 42px;
+    gap: 8px;
+  }
+
+  /* The longest line, nine cells with nine marks, takes two rows of the bar
+     rather than losing its end. The bar has the height for them as it is. */
+  .screen.play > .titlebar .candidates {
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: 5px;
+    row-gap: 0;
+    max-height: 32px;
+    line-height: 1.2;
+  }
+
+  .screen.play .numpad .key {
+    font-size: 26px;
+  }
+
+  .screen.play .key .count {
+    font-size: 12px;
+    top: 3px;
+    right: 5px;
+  }
+
+  .screen.play .key.clear {
+    font-size: 16px;
+  }
+
+  .under-keys {
+    flex-basis: 40px;
+  }
+
+  .controls .actions .btn,
+  .controls .actions .timer {
+    font-size: 15px;
+  }
+
+  /* A time past an hour has to fit, which half of the cell is too narrow for. */
+  .controls .actions .timer {
+    flex-grow: 2;
+  }
+
+  /* Two lines that belong together, in a box with height to spare. */
+  .controls .actions .timer,
+  .controls .actions .tally {
+    align-content: center;
+  }
+
+  .timer .target {
+    font-size: 11px;
+  }
+
+  .controls .actions .tally {
+    font-size: 22px;
+    border-radius: var(--radius);
+  }
+
+  .controls .actions .tally small {
+    font-size: 12px;
+  }
+
+  /*
+   * The panels that are read against the board go over the column beside it, and
+   * no higher or lower than the board: the end of a puzzle, the calculator, and
+   * a hint, which would otherwise lie on the very cells it points at.
+   */
+  .overlay.bottom-sheet,
+  .overlay.hint-sheet {
+    justify-items: end;
+    align-items: center;
+    padding: 8px 0 max(8px, calc(100dvh - var(--board) - 8px));
+  }
+
+  :root[data-keypad='left'] .overlay.bottom-sheet,
+  :root[data-keypad='left'] .overlay.hint-sheet {
+    justify-items: start;
+  }
+
+  .overlay.hint-sheet {
+    background: transparent;
+  }
+
+  .overlay.bottom-sheet .panel,
+  .overlay.hint-sheet .panel {
+    max-height: 100%;
+    margin-inline: var(--beside);
+  }
+
+  .overlay.bottom-sheet .panel.won,
+  .overlay.hint-sheet .panel {
+    width: 264px;
+  }
+
+  /* Wider than the column. The rest of it goes away from the board as far as the
+     window allows. */
+  .overlay.bottom-sheet .panel.calc {
+    margin-inline: max(8px, calc(var(--beside) - 72px));
+  }
+}
+
+/*
+ * Too narrow for that: the controls stay under the board, and the board gives
+ * way until everything is in sight. 277px is everything over and under it.
+ */
+@media (min-width: 560.02px) and (min-height: 560.02px) and (max-height: 789.98px) and (max-aspect-ratio: 10999/10000) {
+  .screen.play {
+    --board: min(calc(100dvh - 277px), 504px);
+    max-width: calc(var(--board) + 16px);
+    padding-bottom: 8px;
+  }
+
+  body.has-bg .screen.play {
+    --board: min(calc(100dvh - 301px), 500px);
+    max-width: calc(var(--board) + 20px);
+  }
+
+  .screen.play .cell {
+    font-size: calc(var(--board) * 0.064);
+  }
+
+  /* At the foot of the window, over the controls, or at the top of it when the
+     cells it points at are in the lower part of the board. */
+  .overlay.hint-sheet {
+    align-items: end;
+    padding-block: 8px;
+    background: transparent;
+  }
+
+  .overlay.hint-sheet.low {
+    align-items: start;
+  }
+}
+
+/*
+ * The main page in a window too low for one column: 713px is what that takes
+ * with a game to resume. The belts stand beside the heading, the resume button
+ * and the foot instead of between them, as on Kakuro. They keep the size they
+ * have in one column, where there is width for it.
+ */
+@media (min-width: 560.02px) and (min-height: 560.02px) and (max-height: 712.98px) {
+  .screen.menu {
+    max-width: 860px;
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 504px);
+    /* The last row takes the slack, so that the others stay together at the top. */
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 16px;
+    padding-bottom: 8px;
+  }
+
+  .screen.menu > * {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .screen.menu > .titlebar {
+    grid-column: 1 / -1;
+  }
+
+  .screen.menu > .levels {
+    grid-column: 2;
+    grid-row: 2 / -1;
   }
 }

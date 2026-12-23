@@ -81,8 +81,9 @@ worth taking, because a browser can clear its storage without warning.
 Every puzzle keeps its own save, undo history included, so leaving one part-way
 and coming back to it later loses nothing. Keypad side puts the digits on the
 left (the default) or on the right under a right
-thumb, with the action buttons across from them; in landscape the board and
-controls sit side by side and mirror with it. The grid is marked up for screen
+thumb, with the action buttons across from them. On a phone held sideways, and in
+a laptop window lower than 790 px, the board and controls sit side by side and
+mirror with it. The grid is marked up for screen
 readers: each cell reads out its position, its cage and what is in it.
 
 The high-contrast theme is drawn from a colour-blind-safe palette — no meaning

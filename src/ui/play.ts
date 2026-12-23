@@ -89,11 +89,15 @@ export class PlayScreen {
   private clockPair = el('div', { class: 'pair' });
 
   /**
-   * Landscape on a phone: the one layout where the title bar sits beside the
-   * board rather than over it, and where a row of screen is worth more than
-   * tidiness.
+   * Landscape on a phone, or a laptop window too low for the board with the
+   * controls under it: the layout where the title bar sits beside the board
+   * rather than over it, and where a row of screen is worth more than tidiness.
+   * The same condition as in styles/responsive.css.
    */
-  private compact = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+  private compact = window.matchMedia(
+    '(orientation: landscape) and (max-height: 560px), ' +
+      '(min-height: 560.02px) and (max-height: 789.98px) and (min-aspect-ratio: 11/10)',
+  );
   private wasCompact = this.compact.matches;
   private onCompactChange = (): void => {
     this.wasCompact = this.compact.matches;
@@ -600,6 +604,8 @@ export class PlayScreen {
     this.board.spotlight(focus);
     this.render();
     const extra = step.solved ? 0 : step.cells.length - focus.length;
+    // Where the panel lies on part of the board, it goes to the other half of it.
+    const low = focus.reduce((sum, cell) => sum + Math.floor(cell / 9), 0) / focus.length > 4;
 
     openOverlay((close) => {
       const fill = el('button', { class: 'btn primary' }, step.solved ? 'Fill it in' : 'Apply');
@@ -626,7 +632,7 @@ export class PlayScreen {
         ),
         el('div', { class: 'panel-footer two' }, dismiss, fill),
       );
-    });
+    }, { overlayClass: low ? 'hint-sheet low' : 'hint-sheet' });
   }
 
   /** Carry out the hinted step: fill the answer, or pencil the eliminations. */
