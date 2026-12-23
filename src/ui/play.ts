@@ -565,17 +565,24 @@ export class PlayScreen {
    * second, so a hint can teach instead of just advancing the grid.
    */
   private doHint(): void {
+    /*
+     * Wrong entries first. Every step is worked out from what is on the board,
+     * so with a mistake there the step can be sound and its digit still wrong.
+     * Saying so is not a hint and is not counted as one.
+     */
+    const wrong = this.game.wrongCount();
+    if (wrong > 0) {
+      toast(
+        wrong === 1
+          ? 'One entry is wrong. Check shows which one.'
+          : `${wrong} entries are wrong. Check shows which ones.`,
+      );
+      return;
+    }
+
     const step = this.game.nextLogicalStep();
     if (step === null) {
-      // No logical step means either finished, or the grid contradicts itself.
-      const wrong = this.game.wrongCount();
-      toast(
-        this.game.isSolved()
-          ? 'Solved'
-          : wrong > 0
-            ? `No step follows because ${wrong} entr${wrong === 1 ? 'y is' : 'ies are'} wrong. Try Check.`
-            : 'No further step from plain logic here',
-      );
+      toast(this.game.isSolved() ? 'Solved' : 'No further step from plain logic here');
       return;
     }
 
