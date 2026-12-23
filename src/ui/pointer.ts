@@ -79,12 +79,24 @@ let lastPointer = -Infinity;
 /** The control whose press has been dealt with, until the next press. */
 let dealtWith: HTMLElement | null = null;
 
+/** This press is dealt with: the click that follows it goes nowhere outside `node`. */
+export const takePress = (node: HTMLElement): void => {
+  dealtWith = node;
+};
+
+/**
+ * The control each finger went down on. A press that began beside a panel ends
+ * on whatever the panel was covering, and that control has not been pressed.
+ */
+const startedOn = new Map<number, HTMLElement>();
+
 const early = { capture: true, passive: true };
 window.addEventListener(
   'pointerdown',
-  () => {
+  (e) => {
     lastPointer = performance.now();
     dealtWith = null;
+    startedOn.delete(e.pointerId);
   },
   early,
 );
@@ -153,6 +165,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
   target.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    startedOn.set(e.pointerId, target);
     downIndex = index(e);
     if (downIndex < 0) return;
     longFired = false;
@@ -166,6 +179,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   });
 
   target.addEventListener('pointerup', (e) => {
+    if (startedOn.get(e.pointerId) !== target) return;
     dealtWith = target;
     cancel();
     if (longFired) {
