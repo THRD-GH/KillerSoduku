@@ -338,7 +338,9 @@ export function openSettings(ctx: AppContext): void {
           toast(`Restored ${many(counts.history, 'puzzle')} and ${many(counts.saves, 'game')}`);
         })
         .catch((err: unknown) => {
-          toast(err instanceof Error ? err.message : 'Could not read that file');
+          // Our own sentences are for the player; the browser's are not.
+          const ours = err instanceof Error && !(err instanceof DOMException);
+          toast(ours ? err.message : 'Could not read that file');
         });
     });
 
