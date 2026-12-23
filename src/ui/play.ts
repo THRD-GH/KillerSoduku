@@ -29,6 +29,16 @@ import { openActionMenu } from './action-menu.ts';
 const CLEAR_KEY = 0;
 
 /**
+ * The digit a key stands for, or 0. Read from the key's place: with Shift held
+ * `key` is a sign, and which one depends on the country of the keyboard.
+ */
+const digitOf = (e: KeyboardEvent): number => {
+  const place = /^Digit([1-9])$/.exec(e.code);
+  if (place) return Number(place[1]);
+  return /^[1-9]$/.test(e.key) ? Number(e.key) : 0;
+};
+
+/**
  * How long after the finishing press the win panel appears. Longer than the
  * double-tap window in pointer.ts, so no press can belong to the gesture that
  * finished the puzzle by the time there is a panel to land on.
@@ -1262,16 +1272,31 @@ export class PlayScreen {
       return;
     }
 
-    const sel = this.game.selected;
-    if (e.key >= '1' && e.key <= '9') {
-      const digit = Number(e.key);
-      if (e.shiftKey || e.ctrlKey) this.forceDigit(digit);
-      else this.tapDigit(digit);
+    // Lower case, so Caps Lock changes nothing.
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+
+    // With Ctrl, Alt or Cmd held the key is the browser's: Ctrl+C copies, it
+    // does not spend a check. Undo and redo are the two that are ours as well.
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (e.altKey || (key !== 'z' && key !== 'y')) return;
+      if (key === 'y' || e.shiftKey) this.doRedo();
+      else this.doUndo();
       e.preventDefault();
       return;
     }
 
-    switch (e.key) {
+    const sel = this.game.selected;
+    const digit = digitOf(e);
+    if (digit > 0) {
+      e.preventDefault();
+      // A key held down repeats itself, and a repeat is not a second press.
+      if (e.repeat) return;
+      if (e.shiftKey) this.forceDigit(digit);
+      else this.tapDigit(digit);
+      return;
+    }
+
+    switch (key) {
       case 'Backspace':
       case 'Delete':
       case '0':
@@ -1300,11 +1325,19 @@ export class PlayScreen {
       case 'y':
         this.doRedo();
         break;
+      /*
+       * Both count against the puzzle, so they follow the hold setting: a key
+       * cannot be held like a button, and Shift is what it has instead.
+       */
       case 'h':
-        this.doHint();
+        if (e.repeat) break;
+        if (this.ctx.settings.hintNeedsLongClick && !e.shiftKey) toast('Hint needs Shift+H.');
+        else this.doHint();
         break;
       case 'c':
-        this.doCheck();
+        if (e.repeat) break;
+        if (this.ctx.settings.checkNeedsLongClick && !e.shiftKey) toast('Check needs Shift+C.');
+        else this.doCheck();
         break;
       case 's':
         this.openCalculator();

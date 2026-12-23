@@ -40,8 +40,9 @@ const SECTIONS: [string, string[]][] = [
   [
     'Keyboard',
     [
-      'Arrow keys move, and 1 to 9 enter a digit.',
-      'Backspace clears, Z undoes, H hints, C checks, S opens the calculator, Escape pauses.',
+      'Arrow keys move, and 1 to 9 enter a digit. Shift and a digit makes it the answer.',
+      'Backspace or Delete clears, Z undoes, Shift+Z or Y redoes, S opens the calculator, Escape pauses.',
+      'H gives a hint and C checks. When Settings asks for a hold on one of them, press Shift with the letter.',
     ],
   ],
   [
