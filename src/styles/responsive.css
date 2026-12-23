@@ -557,33 +557,25 @@
 
   /*
    * The panels that are read against the board go over the column beside it, and
-   * no higher or lower than the board: the end of a puzzle, the calculator, and
-   * a hint, which would otherwise lie on the very cells it points at.
+   * no higher or lower than the board: the end of a puzzle and the calculator.
+   * A hint goes there too, by itself (keep-clear.ts).
    */
-  .overlay.bottom-sheet,
-  .overlay.hint-sheet {
+  .overlay.bottom-sheet {
     justify-items: end;
     align-items: center;
     padding: 8px 0 max(8px, calc(100dvh - var(--board) - 8px));
   }
 
-  :root[data-beside='left'] .overlay.bottom-sheet,
-  :root[data-beside='left'] .overlay.hint-sheet {
+  :root[data-beside='left'] .overlay.bottom-sheet {
     justify-items: start;
   }
 
-  .overlay.hint-sheet {
-    background: transparent;
-  }
-
-  .overlay.bottom-sheet .panel,
-  .overlay.hint-sheet .panel {
+  .overlay.bottom-sheet .panel {
     max-height: 100%;
     margin-inline: var(--beside);
   }
 
-  .overlay.bottom-sheet .panel.won,
-  .overlay.hint-sheet .panel {
+  .overlay.bottom-sheet .panel.won {
     width: 264px;
   }
 
@@ -614,16 +606,9 @@
     font-size: calc(var(--board) * 0.064);
   }
 
-  /* At the foot of the window, over the controls, or at the top of it when the
-     cells it points at are in the lower part of the board. */
+  /* The controls end 8px from the foot here, and so does a hint over them. */
   .overlay.hint-sheet {
-    align-items: end;
     padding-block: 8px;
-    background: transparent;
-  }
-
-  .overlay.hint-sheet.low {
-    align-items: start;
   }
 }
 

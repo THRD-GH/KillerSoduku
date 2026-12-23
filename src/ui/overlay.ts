@@ -99,9 +99,6 @@ export function openOverlay(
   const origin = lastPress();
   let guarded = true;
   let pressedHere = false;
-  window.setTimeout(() => {
-    guarded = false;
-  }, TAP_GUARD_MS);
 
   const belongsToOpeningGesture = (e: PointerEvent): boolean => {
     if (origin === null) return false;
@@ -223,6 +220,13 @@ export function openOverlay(
   }
   document.addEventListener('keydown', onKey, true);
   document.body.append(backdrop);
+  // Counted from the first frame that shows the panel. Laying it out can take a
+  // good part of that time on a phone, and the finger does not wait for it.
+  requestAnimationFrame(() => {
+    window.setTimeout(() => {
+      guarded = false;
+    }, TAP_GUARD_MS);
+  });
   // The panel itself, not its first button: a second Enter must press nothing.
   panel.focus({ preventScroll: true });
   return close;

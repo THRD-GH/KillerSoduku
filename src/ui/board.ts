@@ -71,6 +71,11 @@ export class Board {
   /** Cells a hint is pointing at. Cleared as soon as play resumes. */
   private spotlit = new Set<number>();
 
+  /** The cells as they stand on the page, for whoever has to measure them. */
+  nodesOf(cells: number[]): HTMLElement[] {
+    return cells.map((cell) => this.cells[cell].root);
+  }
+
   /** Draw attention to the cells a hint concerns. Pass [] to clear. */
   spotlight(cells: number[]): void {
     this.spotlit = new Set(cells);

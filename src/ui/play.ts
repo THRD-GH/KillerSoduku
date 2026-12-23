@@ -18,6 +18,7 @@ import {
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
+import { keepClear } from './keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { cellName, describeTechnique, explainStep } from './explain.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';
@@ -604,8 +605,8 @@ export class PlayScreen {
     this.board.spotlight(focus);
     this.render();
     const extra = step.solved ? 0 : step.cells.length - focus.length;
-    // Where the panel lies on part of the board, it goes to the other half of it.
-    const low = focus.reduce((sum, cell) => sum + Math.floor(cell / 9), 0) / focus.length > 4;
+    let panel!: HTMLElement;
+    let letGo = (): void => undefined;
 
     openOverlay((close) => {
       const fill = el('button', { class: 'btn primary' }, step.solved ? 'Fill it in' : 'Apply');
@@ -620,7 +621,7 @@ export class PlayScreen {
         if (step.solved) this.game.selected = step.solved.cell;
         this.render();
       });
-      return el(
+      panel = el(
         'div',
         { class: 'panel hint' },
         el('h2', {}, describeTechnique(step.technique)),
@@ -632,7 +633,15 @@ export class PlayScreen {
         ),
         el('div', { class: 'panel-footer two' }, dismiss, fill),
       );
-    }, { overlayClass: low ? 'hint-sheet low' : 'hint-sheet' });
+      return panel;
+    }, { overlayClass: 'hint-sheet', onClosed: () => letGo() });
+    // Not on the cells it is about, whatever the window does while it is open.
+    letGo = keepClear(panel.parentElement as HTMLElement, panel, {
+      board: this.board.root,
+      buttons: this.root.querySelector('.controls') as HTMLElement,
+      spots: this.board.nodesOf(focus),
+      widest: 480,
+    });
   }
 
   /** Carry out the hinted step: fill the answer, or pencil the eliminations. */
