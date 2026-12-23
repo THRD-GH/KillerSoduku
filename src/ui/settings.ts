@@ -262,12 +262,13 @@ export function openSettings(ctx: AppContext): void {
     );
     const sideRow = (
       title: string,
+      detail: string,
       sides: { value: KeypadSide; label: string }[],
       key: 'landscapeSide' | 'keypadSide',
     ): HTMLElement =>
       stacked(
         title,
-        null,
+        detail,
         picker(
           sides,
           () => ctx.settings[key],
@@ -382,8 +383,8 @@ export function openSettings(ctx: AppContext): void {
     const displayRows: HTMLElement[] = [
       themeRow,
       backgroundRow,
-      sideRow('Keypad side in landscape', BOARD_SIDES, 'landscapeSide'),
-      sideRow('Keypad orientation', NUMBER_SIDES, 'keypadSide'),
+      sideRow('Keypad side in landscape', 'When the keypad is beside the board.', BOARD_SIDES, 'landscapeSide'),
+      sideRow('Keypad orientation', 'When the keypad is under the board.', NUMBER_SIDES, 'keypadSide'),
       stacked('Highlight', null, highlights),
       ...SCREEN_TOGGLES.map(toggleRow),
     ];
