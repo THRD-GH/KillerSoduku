@@ -108,10 +108,12 @@ export function keepClear(
     let at: Place;
     if (beside) {
       // The column is not on the board, so only the height counts: in the
-      // middle of the board, and no higher or lower than the two of them.
-      const foot = Math.max(board.bottom, buttons.bottom);
-      const height = Math.min(natural, foot - board.top);
-      at = { top: board.top + (foot - board.top - height) / 2, height };
+      // middle of the two, and no higher or lower than they are. They can be
+      // taller than the window, and then it is the part of them in sight.
+      const top = Math.max(board.top, area.top);
+      const foot = Math.min(Math.max(board.bottom, buttons.bottom), area.bottom);
+      const height = Math.min(natural, foot - top);
+      at = { top: top + (foot - top - height) / 2, height };
     } else {
       const spots = page.spots.map((node) => node.getBoundingClientRect());
       at = placeClear(spots, { left, right: left + width, height: natural }, area, buttons);

@@ -275,6 +275,12 @@
     justify-items: start;
   }
 
+  /* A hint has the height of the window beside the board, less the page's own
+     8px or what the phone keeps for itself. */
+  .overlay.hint-sheet {
+    padding-block: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
   .overlay.bottom-sheet .panel.won {
     max-width: 300px;
     max-height: calc(100dvh - 16px);
