@@ -1,4 +1,4 @@
-import { CELLS, PEERS, bit, maskToDigit, popcount } from '../core/grid.ts';
+import { ALL_DIGITS, CELLS, PEERS, bit, maskToDigit, popcount } from '../core/grid.ts';
 import { buildConstraints } from '../core/solver.ts';
 import { nextStep } from '../core/techniques.ts';
 import type { Step } from '../core/techniques.ts';
@@ -365,6 +365,9 @@ export class Game {
    * may be wrong or incomplete, and a hint built on those could mislead.
    */
   nextLogicalStep(): Step | null {
+    const single = this.lastDigitLeft();
+    if (single) return single;
+
     const start = new Uint16Array(CELLS).fill(0b111111111);
     for (let i = 0; i < CELLS; i++) if (this.values[i] !== 0) start[i] = bit(this.values[i]);
     const cons = buildConstraints(this.puzzle.cages);
@@ -384,6 +387,29 @@ export class Game {
       fallback ??= step;
     }
     return fallback;
+  }
+
+  /**
+   * An empty cell whose row, column, box and cage already hold the other eight
+   * digits. The solver treats those as bookkeeping and fills them in without a
+   * word, which is right for grading and wrong for a hint: near the end of a
+   * puzzle they are all that is left, and it had nothing to say.
+   */
+  private lastDigitLeft(): Step | null {
+    for (let cell = 0; cell < CELLS; cell++) {
+      if (this.values[cell] !== 0) continue;
+      let left = ALL_DIGITS;
+      for (const p of PEERS[cell]) if (this.values[p] !== 0) left &= ~bit(this.values[p]);
+      for (const c of this.cageAt(cell).cells) if (this.values[c] !== 0) left &= ~bit(this.values[c]);
+      if (popcount(left) !== 1) continue;
+      return {
+        technique: 'naked single',
+        difficulty: 1,
+        cells: [cell],
+        solved: { cell, digit: maskToDigit(left) },
+      };
+    }
+    return null;
   }
 
   /**

@@ -6,6 +6,7 @@ export const cellName = (index: number): string =>
   `R${Math.floor(index / 9) + 1}C${(index % 9) + 1}`;
 
 const TITLES: Record<string, string> = {
+  'naked single': 'Naked single',
   'hidden single': 'Hidden single',
   'cage combinations': 'Cage combinations',
   'locked candidates': 'Locked candidates',
@@ -28,6 +29,8 @@ export const describeTechnique = (technique: string): string => TITLES[technique
  * "put 7 here" teaches nothing.
  */
 const REASONS: Record<string, string> = {
+  'naked single':
+    'The other eight digits are already in its row, column, box or cage, so this is the only one left.',
   'hidden single':
     'Only one cell in that row, column or box can still take this digit, so that is where it goes.',
   'cage combinations':
