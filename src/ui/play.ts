@@ -399,13 +399,7 @@ export class PlayScreen {
 
     const restart = this.restartBtn;
     restart.addEventListener('click', () =>
-      confirmDialog('Clear every entry and start this puzzle again?', () => {
-        this.game.restart();
-        this.game.elapsedMs = 0;
-        this.resetTally();
-        if (this.ctx.settings.lazyMode) this.game.fillSingleCombinationCages();
-        this.render();
-      }, 'Restart'),
+      confirmDialog('Clear every entry and start this puzzle again?', () => this.doRestart(), 'Restart'),
     );
 
     const next = this.nextBtn;
@@ -690,6 +684,23 @@ export class PlayScreen {
     this.scheduleSave();
   }
 
+  /**
+   * Start again, in the middle of a game or after a win. A win stops the clock
+   * and lets the screen go, so both are started again, and the empty board is
+   * saved at once: leaving straight away must not bring the old entries back.
+   */
+  private doRestart(): void {
+    this.game.restart();
+    this.recentTaps.length = 0;
+    this.board.spotlight([]);
+    this.resetTally(true);
+    if (this.ctx.settings.lazyMode) this.game.fillSingleCombinationCages();
+    this.render();
+    this.start();
+    this.scheduleSave();
+    this.flushSave();
+  }
+
   private doUndo(): void {
     if (this.game.completed) return;
     if (!this.game.undo()) {
@@ -859,7 +870,7 @@ export class PlayScreen {
      * sheet arrives.
      */
     window.setTimeout(() => {
-      if (!this.root.isConnected) return;
+      if (!this.root.isConnected || !this.game.completed) return;
       this.openWinPanel(ms, average);
     }, WIN_PANEL_DELAY_MS);
   }

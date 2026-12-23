@@ -203,6 +203,20 @@ function migrate<T extends { id?: PuzzleId }>(value: T): T {
   return value;
 }
 
+/** Under a second is no solve: the clock was standing still. */
+const noTime = (ms: number | undefined): boolean => ms !== undefined && ms < 1000;
+
+/**
+ * Restart after a win used to leave the clock at 00:00, and the next solve set
+ * a best time of nothing that no later one could beat. The puzzle stays solved;
+ * the time goes, and the next solve sets it.
+ */
+function dropNoTime(record: PuzzleRecord): PuzzleRecord {
+  if (!noTime(record?.bestMs)) return record;
+  const { bestMs: _, ...rest } = record;
+  return rest;
+}
+
 export const loadHistory = (): History => {
   const stored = read<History>(KEY.history, {});
   const out: History = {};
@@ -210,7 +224,7 @@ export const loadHistory = (): History => {
   for (const [key, record] of Object.entries(stored)) {
     const old = /^[1-6]-R\d+$/.test(key);
     renamed ||= old;
-    out[old ? key.replace('-R', '-N') : key] = record;
+    out[old ? key.replace('-R', '-N') : key] = dropNoTime(record);
   }
   // Persist at once, so storage never sits in the half-renamed state.
   if (renamed) write(KEY.history, out);
@@ -322,17 +336,19 @@ export function levelStats(
 ): LevelStats {
   let played = 0;
   let finished = 0;
+  let timed = 0;
   let total = 0;
   for (let n = 1; n <= poolSize; n++) {
     const rec = history[formatPuzzleId({ level, number: n, source })];
     if (!rec) continue;
     played++;
-    if (rec.finished && rec.bestMs !== undefined) {
-      finished++;
-      total += rec.bestMs;
-    }
+    if (!rec.finished) continue;
+    finished++;
+    if (rec.bestMs === undefined) continue;
+    timed++;
+    total += rec.bestMs;
   }
-  return { played, finished, averageMs: finished > 0 ? Math.round(total / finished) : null };
+  return { played, finished, averageMs: timed > 0 ? Math.round(total / timed) : null };
 }
 
 export interface TotalStats {
@@ -370,6 +386,7 @@ export function totalStats(history: History, now = Date.now()): TotalStats {
     byLevel: new Array<number>(7).fill(0),
   };
 
+  let timed = 0;
   let total = 0;
   const days = new Set<number>();
 
@@ -377,16 +394,18 @@ export function totalStats(history: History, now = Date.now()): TotalStats {
     out.played++;
     out.hints += rec.hints ?? 0;
     out.checks += rec.checks ?? 0;
-    if (!rec.finished || rec.bestMs === undefined) continue;
+    if (!rec.finished) continue;
     out.finished++;
-    total += rec.bestMs;
     const level = Number(key[0]);
     if (level >= 1 && level <= 6) out.byLevel[level]++;
-    if (out.best === null || rec.bestMs < out.best.ms) out.best = { id: key, ms: rec.bestMs };
     if (rec.bestAt !== undefined) days.add(dayNumber(rec.bestAt));
+    if (rec.bestMs === undefined) continue;
+    timed++;
+    total += rec.bestMs;
+    if (out.best === null || rec.bestMs < out.best.ms) out.best = { id: key, ms: rec.bestMs };
   }
 
-  out.averageMs = out.finished > 0 ? Math.round(total / out.finished) : null;
+  out.averageMs = timed > 0 ? Math.round(total / timed) : null;
 
   // Counted back from today, or from yesterday when today has not been played
   // yet — an evening habit should not read as broken all morning.
@@ -502,9 +521,10 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
 
   const history = loadHistory();
   let improved = 0;
-  for (const [id, theirs] of Object.entries(theirHistory)) {
+  for (const [id, sent] of Object.entries(theirHistory)) {
     // A hand-made link can put anything under a key; only records merge.
-    if (!theirs || typeof theirs !== 'object') continue;
+    if (!sent || typeof sent !== 'object') continue;
+    const theirs = dropNoTime(sent);
     const mine = history[id];
     if (mine === undefined) {
       history[id] = theirs;
@@ -632,7 +652,9 @@ export function markFinished(
 ): History {
   const key = formatPuzzleId(id);
   const rec = history[key] ?? { finished: false, released: false };
-  if (rec.bestMs === undefined || ms < rec.bestMs) {
+  if (noTime(ms)) {
+    history[key] = { ...rec, finished: true, released: false, bestAt: rec.bestAt ?? now };
+  } else if (rec.bestMs === undefined || ms < rec.bestMs) {
     history[key] = { ...rec, finished: true, released: false, bestMs: ms, bestAt: now, hints, checks };
   } else {
     history[key] = { ...rec, finished: true, released: false };

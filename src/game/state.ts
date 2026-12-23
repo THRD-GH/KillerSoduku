@@ -159,7 +159,7 @@ export class Game {
 
   /**
    * Every mutation is recorded, so repeated undo winds the grid all the way
-   * back to how it started — including past a Restart.
+   * back to how it started. Restart is the one thing it does not reach behind.
    */
   undo(): boolean {
     const move = this.history.pop();
@@ -285,12 +285,19 @@ export class Game {
     return true;
   }
 
+  /**
+   * The puzzle as it was when first opened: empty board, nothing to undo or
+   * redo, clock and counts at zero, not finished. Undo cannot reach behind it,
+   * because the board alone came back that way, with its clock and hints gone.
+   */
   restart(): void {
-    this.record(Array.from({ length: CELLS }, (_, i) => i));
     this.values.fill(0);
     this.pencils.fill(0);
     this.errors.clear();
+    this.history.length = 0;
+    this.future.length = 0;
     this.completed = false;
+    this.elapsedMs = 0;
     this.hints = 0;
     this.checks = 0;
   }
