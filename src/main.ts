@@ -347,8 +347,10 @@ class App implements AppContext {
     const pool = unplayedNumbers(this.history, level, source, size);
     const others = pool.filter((n) => n !== not);
     let choice = others.length > 0 ? others : pool;
-    // One that was made and never opened, before the page was last closed.
-    if (source === 'new') {
+    // The first pick since the page was opened: one that was made last time and
+    // never played is ready already. Only the first, or New would go back and
+    // forth between two puzzles that the player keeps passing over.
+    if (source === 'new' && held === undefined) {
       const made = cachedIds();
       const ready = choice.filter((n) => {
         const id = formatPuzzleId({ level, number: n, source });
