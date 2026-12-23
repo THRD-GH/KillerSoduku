@@ -102,6 +102,8 @@ export class PlayScreen {
   private lastTick = 0;
   private paused = false;
   private pauseNode: HTMLElement | null = null;
+  /** What had the keyboard when the game was paused, to give it back. */
+  private pausedFrom: HTMLElement | null = null;
   private saveTimer: number | undefined;
 
   private tallyTotal = 0;
@@ -1138,6 +1140,11 @@ export class PlayScreen {
       ),
     );
     this.pauseNode = node;
+    // Nothing under the pause screen can be reached with Tab and pressed with
+    // Enter: that would be playing a board nobody can see.
+    const active = document.activeElement;
+    this.pausedFrom = active instanceof HTMLElement && this.root.contains(active) ? active : null;
+    this.root.inert = true;
     bindTap(node, { onTap: () => toast('Hold to continue'), onLong: () => this.resume() });
     document.body.append(node);
   }
@@ -1147,6 +1154,9 @@ export class PlayScreen {
     this.paused = false;
     this.lastTick = performance.now();
     keepScreenAwake(this.ctx.settings.keepAwake);
+    this.root.inert = false;
+    this.pausedFrom?.focus({ preventScroll: true });
+    this.pausedFrom = null;
     this.pauseNode?.remove();
     this.pauseNode = null;
   }

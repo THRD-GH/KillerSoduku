@@ -63,6 +63,12 @@ const DOUBLE_WINDOW_MS = 900;
 const DOUBLE_TAP_MS = 400;
 
 /**
+ * The browser sends its click straight after the finger lifts. One that comes
+ * later than this, or with no finger before it, is a press of another kind.
+ */
+const CLICK_AFTER_POINTER_MS = 1000;
+
+/**
  * Binds the tap / long-press / double-click gesture trio used by the game.
  *
  * A tap fires immediately — waiting to see whether a double-click follows would
@@ -75,6 +81,8 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   let timer: number | undefined;
   let longFired = false;
   let downIndex = -1;
+  /** When a finger or a mouse last touched this control. */
+  let lastPointer = -Infinity;
   /**
    * The last two taps. A double-click only counts when both of them hit the
    * same target: browsers fire dblclick for two quick clicks on *different*
@@ -93,6 +101,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   };
 
   target.addEventListener('pointerdown', (e) => {
+    lastPointer = performance.now();
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     downIndex = index(e);
     if (downIndex < 0) return;
@@ -107,6 +116,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   });
 
   target.addEventListener('pointerup', (e) => {
+    lastPointer = performance.now();
     cancel();
     if (longFired) {
       // Swallow the click that follows a long-press, and the gesture with it.
@@ -170,6 +180,18 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
     recentTaps.length = 0;
     (opts.onDouble ?? opts.onLong)?.(i);
+  });
+
+  /*
+   * A press with no finger or mouse behind it: Enter or Space on a focused
+   * button, or a screen reader's press. The browser sends a click for those and
+   * no pointer events, so nothing above hears them. The click that follows a
+   * finger or a mouse has been dealt with already and is left alone.
+   */
+  target.addEventListener('click', (e) => {
+    if (performance.now() - lastPointer < CLICK_AFTER_POINTER_MS) return;
+    const i = index(e);
+    if (i >= 0) opts.onTap?.(i);
   });
 
   // A long-press on touch would otherwise raise the text-selection menu.
