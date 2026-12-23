@@ -418,10 +418,8 @@ export class PlayScreen {
 
     const next = this.nextBtn;
     next.addEventListener('click', () =>
-      confirmDialog('Leave this puzzle and start a new one?', () => {
-        this.stop();
-        this.ctx.playRandom(this.game.puzzle.difficulty as Level, this.game.id.source);
-      }, 'New puzzle'),
+      confirmDialog('Leave this puzzle and start a new one?', () =>
+        this.ctx.playRandom(this.game.puzzle.difficulty as Level, this.game.id.source), 'New puzzle'),
     );
 
     // Filled column by column: Check/Hint/Sum, then New/Restart/clock.
@@ -1116,6 +1114,11 @@ export class PlayScreen {
       this.ticker = undefined;
     }
     if (!awake) keepScreenAwake(false);
+  }
+
+  /** The next puzzle was called off, so this one goes on. */
+  carryOn(): void {
+    if (!this.game.completed && !this.paused) this.start();
   }
 
   private tick(): void {

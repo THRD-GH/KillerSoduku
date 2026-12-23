@@ -95,7 +95,8 @@ class App implements AppContext {
     void packCounts().then((counts) => {
       this.packCounts = counts;
       this.packsChecked = true;
-      if (!this.play && linked === null) this.goMenu();
+      // Only drawn again where it stands: a puzzle being loaded over it goes on.
+      if (this.onMenu) this.mount(buildMenu(this));
     });
 
     if (linked === null) this.goMenu();
@@ -275,6 +276,7 @@ class App implements AppContext {
    * leaves the button looking dead with nothing to show for the press.
    */
   goMenu(): void {
+    this.ticket += 1;
     this.onMenu = true;
     this.statsReturn = null;
     this.mount(buildMenu(this));
@@ -285,6 +287,7 @@ class App implements AppContext {
     // Read before mounting, which is what takes the play screen down. Set
     // before building, which is what reads it to label its way out.
     const from = this.play?.puzzleId ?? null;
+    this.ticket += 1;
     this.onMenu = false;
     this.armBack();
     this.statsReturn = from;
@@ -370,7 +373,15 @@ class App implements AppContext {
     this.playPuzzle({ level, number, source });
   }
 
+  /**
+   * Whose turn it is. A puzzle takes its number when it is asked for, and opens
+   * only if the number is still the same when it is ready: Cancel, Back and
+   * everything else that leads away move it on.
+   */
+  private ticket = 0;
+
   playPuzzle(id: PuzzleId): void {
+    const mine = ++this.ticket;
     // Every puzzle keeps its own save, so opening one you have played before
     // carries on from where you left it. Restart is there for starting over.
     const saved = loadSaveFor(id);
@@ -379,9 +390,13 @@ class App implements AppContext {
       return;
     }
 
+    // The puzzle left on screen stops its clock, and goes on if this is called off.
+    this.play?.stop();
     const close = openOverlay(
-      () =>
-        el(
+      (dismiss) => {
+        const cancel = el('button', { class: 'btn' }, 'Cancel');
+        cancel.addEventListener('click', dismiss);
+        return el(
           'div',
           { class: 'panel won' },
           el('div', { class: 'spinner' }),
@@ -391,16 +406,28 @@ class App implements AppContext {
             { class: 'summary' },
             id.source === 'classic' ? 'One moment.' : 'Generating and proving it has one solution.',
           ),
-        ),
-      { dismissable: false },
+          el('div', { class: 'panel-footer' }, cancel),
+        );
+      },
+      {
+        dismissable: false,
+        onClosed: () => {
+          if (mine !== this.ticket) return;
+          this.ticket += 1;
+          this.play?.carryOn();
+        },
+      },
     );
 
     void getPuzzle(id)
       .then((puzzle) => {
+        if (mine !== this.ticket) return;
+        this.ticket += 1;
         close();
         this.startGame(new Game(id, puzzle));
       })
       .catch((err: unknown) => {
+        if (mine !== this.ticket) return;
         close();
         toast(err instanceof Error ? err.message : 'Could not load that puzzle');
       });
