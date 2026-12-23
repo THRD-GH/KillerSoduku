@@ -4,7 +4,9 @@ import { displayPuzzleId, sourceLabel } from '../core/types.ts';
 import { BELTS, LEVEL_NAMES } from '../core/generator.ts';
 import { Game } from '../game/state.ts';
 import {
+  MAX_SAVES,
   clearSaveFor,
+  discardGame,
   puzzleLink,
   markFinished,
   markStarted,
@@ -129,7 +131,14 @@ export class PlayScreen {
    */
   private recentTaps: { digit: number; cell: number; at: number }[] = [];
 
-  constructor(ctx: AppContext, game: Game) {
+  /**
+   * Whether this is a game to keep. A puzzle opened and left without an entry is
+   * not: it stays unplayed, and is not listed as unfinished.
+   */
+  private kept = false;
+
+  /** `saved` says that the game was put down before and is being picked up. */
+  constructor(ctx: AppContext, game: Game, saved: boolean) {
     this.ctx = ctx;
     this.game = game;
     this.board = new Board(game, ctx.settings, this.tallyCages);
@@ -142,8 +151,7 @@ export class PlayScreen {
       if (filled > 0) toast(`Lazy mode filled ${filled} candidate cells`);
     }
 
-    this.ctx.history = markStarted(this.ctx.history, game.id);
-    saveHistory(this.ctx.history);
+    if (saved) this.keep();
 
     this.render();
     this.start();
@@ -1056,7 +1064,15 @@ export class PlayScreen {
     });
   }
 
+  private keep(): void {
+    if (this.kept) return;
+    this.kept = true;
+    this.ctx.history = markStarted(this.ctx.history, this.game.id);
+    saveHistory(this.ctx.history);
+  }
+
   private scheduleSave(): void {
+    this.keep();
     if (this.saveTimer !== undefined) return;
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = undefined;
@@ -1082,7 +1098,7 @@ export class PlayScreen {
   private writeSave(): void {
     // A finished puzzle keeps no save; the win cleared it deliberately.
     if (this.game.completed) return;
-    saveGame({
+    const gone = saveGame({
       id: this.game.id,
       puzzle: this.game.puzzle,
       values: this.game.values,
@@ -1093,6 +1109,14 @@ export class PlayScreen {
       // Undo and redo travel with the save; only finishing throws them away.
       ...this.game.exportHistory(),
     });
+    if (gone.length === 0) return;
+    for (const id of gone) this.ctx.history = discardGame(this.ctx.history, id);
+    saveHistory(this.ctx.history);
+    toast(
+      `Only ${MAX_SAVES} unfinished games are kept. The oldest` +
+        (gone.length === 1 ? `, ${displayPuzzleId(gone[0])}, was removed.` : ` ${gone.length} were removed.`),
+      5000,
+    );
   }
 
   start(): void {
@@ -1134,7 +1158,7 @@ export class PlayScreen {
   pause(): void {
     if (this.paused || this.game.completed) return;
     this.paused = true;
-    this.scheduleSave();
+    if (this.kept) this.scheduleSave();
     // Put down mid-puzzle: let the screen behave normally again.
     keepScreenAwake(false);
 

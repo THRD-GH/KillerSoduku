@@ -226,13 +226,13 @@ export function openOverlay(
 
 let toastTimer: number | undefined;
 
-export function toast(message: string): void {
+export function toast(message: string, ms = 2200): void {
   document.querySelector('.toast')?.remove();
   // A status region, so the message is spoken as well as shown.
   const node = el('div', { class: 'toast', role: 'status', 'aria-live': 'polite' }, message);
   document.body.append(node);
   if (toastTimer !== undefined) clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => node.remove(), 2200);
+  toastTimer = window.setTimeout(() => node.remove(), ms);
 }
 
 /** Yes/no panel used for the destructive actions (restart, reset a level). */

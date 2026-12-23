@@ -1,28 +1,26 @@
 import { BELTS, LEVELS, LEVEL_NAMES } from '../core/generator.ts';
 import { homeIcon } from './icons.ts';
 import type { Level, PuzzleId, Source } from '../core/types.ts';
-import type { PuzzleRecord } from '../game/storage.ts';
 import { SOURCES, displayPuzzleId, formatPuzzleId, sourceLabel } from '../core/types.ts';
 import {
-  clearSaveFor,
-  forgetPuzzle,
-  levelStats,
   allSaves,
+  discardGame,
+  levelStats,
   releasePuzzle,
   resetLevel,
   saveHistory,
   totalStats,
-  unfinishedGames,
 } from '../game/storage.ts';
-import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
+import { clear, el, formatDate, formatTime, many, timeAgo } from '../kit/dom.ts';
 import { confirmDialog, toast } from './overlay.ts';
 import { binIcon } from './icons.ts';
 import { bindTap } from './pointer.ts';
 import type { AppContext } from './app-context.ts';
 
 /**
- * Personal history per level and pool. Pink rows are used up, green rows have
- * been released back. Hold a pink row to release it.
+ * Personal history per level and pool. Pink rows are used up, green rows are
+ * back in the pool. Tap a pink row to be asked about putting it back, or hold it
+ * to do so at once.
  */
 export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
   const screen = el('div', { class: 'screen' });
@@ -103,30 +101,16 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     totals.append(el('p', { class: 'spread' }, spread));
   };
 
-  /** Every puzzle started and not solved, whatever its level or pool. */
+  /** The same saved games as on the main page, in the same order. */
   const drawUnfinished = (): void => {
-    /*
-     * When each was last touched. The history only records when a puzzle was
-     * first opened; the save beside it is rewritten on every move, so its
-     * timestamp is the one that answers "which was I in the middle of". A
-     * puzzle opened and abandoned before a single move has no save, and falls
-     * back to when it was started.
-     */
-    const lastPlayed = new Map(allSaves().map((game) => [formatPuzzleId(game.id), game.savedAt]));
-    const touchedAt = ({ id, record }: { id: PuzzleId; record: PuzzleRecord }): number =>
-      lastPlayed.get(formatPuzzleId(id)) ?? record.startedAt ?? 0;
-
-    // Ordered by the same clock the rows show, or the order and the column
-    // would tell different stories: storage sorts these by when they began.
-    const games = unfinishedGames(ctx.history).sort((a, b) => touchedAt(b) - touchedAt(a));
+    const games = allSaves();
     unfinishedSummary.textContent =
       games.length === 0
-        ? 'No unfinished games. Every puzzle you have opened is solved.'
-        : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Hold one to pick it up.`;
+        ? 'No unfinished games.'
+        : `${many(games.length, 'unfinished game')}. Tap one to pick it up.`;
 
     clear(unfinishedRows);
-    for (const { id, record } of games) {
-      const touched = lastPlayed.get(formatPuzzleId(id)) ?? record.startedAt;
+    for (const { id, savedAt: touched, hints, checks } of games) {
       const row = el(
         'button',
         { class: 'statrow open', 'aria-label': `Resume ${displayPuzzleId(id)}` },
@@ -142,26 +126,9 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
           },
           touched === undefined ? '' : timeAgo(touched),
         ),
-        el('span', { class: 'when' }, `${record.hints ?? 0}h ${record.checks ?? 0}c`),
-        el('span', { class: 'hold' }, 'hold'),
+        el('span', { class: 'when' }, `${hints}h ${checks}c`),
       );
-      /*
-       * Held, not tapped. These rows sit right next to the reset crosses in a
-       * scrolling list, and a stray tap while scrolling would drop you into a
-       * puzzle you did not mean to open — the same reason the rest of the
-       * screen guards its actions this way.
-       */
-      bindTap(row, {
-        onTap: () => toast('Hold to resume'),
-        onLong: () => ctx.playPuzzle(id),
-      });
-      // A keyboard has no long press; Enter or Space means what it says.
-      row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          ctx.playPuzzle(id);
-        }
-      });
+      row.addEventListener('click', () => ctx.playPuzzle(id));
 
       const drop = el(
         'button',
@@ -188,11 +155,18 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     }
   };
 
-  /** Drop a puzzle from the history, and its board state if it is the saved one. */
+  /** Throw an unfinished game away. */
   const forget = (id: PuzzleId): void => {
-    clearSaveFor(id);
-    ctx.history = forgetPuzzle(ctx.history, id);
+    ctx.history = discardGame(ctx.history, id);
     saveHistory(ctx.history);
+  };
+
+  /** Make a puzzle that has been played one to play again. Its time stays. */
+  const putBack = (id: PuzzleId): void => {
+    ctx.history = releasePuzzle(ctx.history, id);
+    saveHistory(ctx.history);
+    draw();
+    toast(`${displayPuzzleId(id)} is back in the pool`);
   };
 
   const poolSize = (): number =>
@@ -201,7 +175,8 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
   const draw = (): void => {
     drawTotals();
 
-    const unfinishedCount = unfinishedGames(ctx.history).length;
+    const parked = new Set(allSaves().map((game) => formatPuzzleId(game.id)));
+    const unfinishedCount = parked.size;
     unfinishedTab.textContent =
       `${showUnfinished ? '▾' : '▸'} Unfinished games (${unfinishedCount})`;
     unfinishedTab.classList.toggle('primary', showUnfinished);
@@ -256,8 +231,8 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
       any = true;
 
       const row = el(
-        'div',
-        { class: `statrow ${rec.released ? 'released' : 'locked'}` },
+        'button',
+        { class: `statrow ${rec.released ? 'released' : 'locked'}`, type: 'button' },
         el(
           'span',
           {},
@@ -271,16 +246,17 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
         el('span', { class: 'when' }, `${rec.checks ?? 0}c`),
       );
 
-      bindTap(row, {
-        onTap: () =>
-          toast(rec.released ? 'Already released. It is back in the pool.' : 'Hold to release'),
-        onLong: () => {
-          ctx.history = releasePuzzle(ctx.history, id);
-          saveHistory(ctx.history);
-          draw();
-          toast(`${displayPuzzleId(id)} released`);
-        },
+      /*
+       * A tap or Enter asks, a hold does it at once. The tap is the browser's
+       * own click, which comes last of all: asked as the finger lifts, the
+       * question would be on screen in time to have its button pressed.
+       */
+      row.addEventListener('click', () => {
+        if (rec.released) toast(`${displayPuzzleId(id)} is already back in the pool`);
+        else if (!rec.finished && parked.has(formatPuzzleId(id))) ctx.playPuzzle(id);
+        else confirmDialog(`Put ${displayPuzzleId(id)} back in the pool?`, () => putBack(id), 'Put it back');
       });
+      if (!rec.released) bindTap(row, { onLong: () => putBack(id), doubleTap: false });
       rows.append(row);
     }
 
@@ -290,7 +266,8 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
   const reset = el('button', { class: 'btn wide' }, 'Reset this pool');
   reset.addEventListener('click', () =>
     confirmDialog(
-      `Clear all history for level ${level} ${source}? Every puzzle becomes playable again.`,
+      `Clear the results for ${LEVEL_NAMES[level]} · ${sourceLabel(source)}? ` +
+        'The solved puzzles go back into the pool. Unfinished games stay.',
       () => {
         ctx.history = resetLevel(ctx.history, level, source, poolSize());
         saveHistory(ctx.history);
@@ -303,17 +280,19 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
 
   const resetAll = el('button', { class: 'btn wide' }, 'Reset all unfinished');
   resetAll.addEventListener('click', () => {
-    const games = unfinishedGames(ctx.history);
+    const games = allSaves();
     if (games.length === 0) {
       toast('Nothing to reset');
       return;
     }
     confirmDialog(
-      `Reset all ${games.length} unfinished games? Progress is discarded and they go back into their pools.`,
+      games.length === 1
+        ? 'Reset the unfinished game? Its progress is discarded and it goes back into its pool.'
+        : `Reset all ${games.length} unfinished games? Progress is discarded and they go back into their pools.`,
       () => {
         for (const { id } of games) forget(id);
         draw();
-        toast(`${games.length} games reset`);
+        toast(`${many(games.length, 'game')} reset`);
       },
       'Reset all',
     );

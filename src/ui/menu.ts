@@ -56,20 +56,15 @@ export function buildMenu(ctx: AppContext): HTMLElement {
 
   const resumeBtn = el('button', { class: 'btn primary wide' });
   const resumeActions = el('div', { class: 'actions' }, resumeBtn);
-  const refreshResume = (): void => {
-    const saves = allSaves();
-    resumeActions.hidden = saves.length === 0;
-    resumeBtn.textContent =
-      saves.length === 1
-        ? `Resume ${displayPuzzleId(saves[0].id)}`
-        : `${saves.length} unfinished games`;
-  };
+  const parked = allSaves();
+  resumeActions.hidden = parked.length === 0;
+  resumeBtn.textContent =
+    parked.length === 1 ? `Resume ${displayPuzzleId(parked[0].id)}` : `${parked.length} unfinished games`;
   resumeBtn.addEventListener('click', () => {
     const saves = allSaves();
     if (saves.length === 1) ctx.playPuzzle(saves[0].id);
-    else if (saves.length > 1) openUnfinishedPicker(ctx, refreshResume);
+    else if (saves.length > 1) openUnfinishedPicker(ctx);
   });
-  refreshResume();
 
   const list = el('div', { class: 'levels' });
   for (const level of LEVELS) list.append(buildLevelPanel(ctx, level));
@@ -239,13 +234,13 @@ export function openPicker(ctx: AppContext, level: Level, source: Source): void 
       }
       if (shown === 0) {
         grid.append(
-          el('p', { class: 'summary' }, 'Nothing left here. Release some in Stats, or try another range.'),
+          el('p', { class: 'summary' }, 'Nothing left here. Put some back in Stats, or try another range.'),
         );
       }
 
       summary.textContent =
         available.size === 0
-          ? 'Every puzzle here has been played. Release some in Stats.'
+          ? 'Every puzzle here has been played. Put some back in Stats.'
           : `${available.size} of ${size} available` +
             (ranges.length > 1 ? ` · showing ${range.from} to ${range.to}` : '');
     };
@@ -267,7 +262,7 @@ export function openPicker(ctx: AppContext, level: Level, source: Source): void 
         return;
       }
       if (!available.has(n)) {
-        toast(`${displayPuzzleId({ level, number: n, source })} has been played. Release it in Stats.`);
+        toast(`${displayPuzzleId({ level, number: n, source })} has been played. Put it back in Stats.`);
         return;
       }
       play(n);

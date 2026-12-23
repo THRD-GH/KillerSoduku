@@ -241,7 +241,7 @@ const savePrefix = 'ks:v1:save:';
 const saveKeyFor = (id: PuzzleId): string => savePrefix + formatPuzzleId(id);
 
 /** Parked games kept before the oldest is dropped. About 1.5 kB each. */
-const MAX_SAVES = 30;
+export const MAX_SAVES = 30;
 
 function saveKeys(): string[] {
   const keys: string[] = [];
@@ -279,21 +279,33 @@ export function latestSave(): SavedGame | null {
   return best;
 }
 
-export function saveGame(game: SavedGame): void {
+/**
+ * Keep a game. Once there are more than we keep the oldest go, and the ids of
+ * those that went come back, so that the player can be told.
+ */
+export function saveGame(game: SavedGame): PuzzleId[] {
   write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });
 
-  // Drop the oldest once there are more parked games than we keep.
   const keys = saveKeys();
-  if (keys.length <= MAX_SAVES) return;
+  if (keys.length <= MAX_SAVES) return [];
   const byAge = keys
     .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
     .sort((a, b) => a.at - b.at);
-  for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) localStorage.removeItem(stale.key);
+  const gone: PuzzleId[] = [];
+  for (const { key } of byAge.slice(0, keys.length - MAX_SAVES)) {
+    localStorage.removeItem(key);
+    const id = parsePuzzleId(key.slice(savePrefix.length));
+    if (id) gone.push(id);
+  }
+  return gone;
 }
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));
 
-/** Every parked game, newest first — used by the export. */
+/**
+ * Every unfinished game, newest first. The main page, Stats and the export all
+ * read this and nothing else, so they cannot disagree.
+ */
 export function allSaves(): SavedGame[] {
   migrateSaveSlot();
   return saveKeys()
@@ -621,26 +633,6 @@ export function parsePuzzleId(key: string): PuzzleId | null {
   };
 }
 
-export interface UnfinishedGame {
-  id: PuzzleId;
-  record: PuzzleRecord;
-}
-
-/**
- * Every puzzle opened but never solved, across all levels and both pools,
- * newest first. Read straight off the history keys rather than by scanning
- * level ranges, so it does not depend on the pack sizes being known.
- */
-export function unfinishedGames(history: History): UnfinishedGame[] {
-  const out: UnfinishedGame[] = [];
-  for (const [key, record] of Object.entries(history)) {
-    if (record.finished) continue;
-    const id = parsePuzzleId(key);
-    if (id) out.push({ id, record });
-  }
-  return out.sort((a, b) => (b.record.startedAt ?? 0) - (a.record.startedAt ?? 0));
-}
-
 /** Record a finish, keeping the best time and the stats that went with it. */
 export function markFinished(
   history: History,
@@ -663,10 +655,12 @@ export function markFinished(
 }
 
 /**
- * Forget a puzzle entirely: it leaves the history and goes back to being
- * unplayed, so it can turn up again in its pool.
+ * Throw an unfinished game away. The puzzle goes back into its pool: unplayed,
+ * or with the time it was solved in before if this was another go at it.
  */
-export function forgetPuzzle(history: History, id: PuzzleId): History {
+export function discardGame(history: History, id: PuzzleId): History {
+  clearSaveFor(id);
+  if (history[formatPuzzleId(id)]?.finished) return releasePuzzle(history, id);
   delete history[formatPuzzleId(id)];
   return history;
 }
@@ -677,14 +671,24 @@ export function releasePuzzle(history: History, id: PuzzleId): History {
   return history;
 }
 
+/**
+ * Clear a pool's results. Its unfinished games stay, and stay out of the pool:
+ * dealt at random, one of them would open half done.
+ */
 export function resetLevel(
   history: History,
   level: Level,
   source: Source,
   poolSize: number,
 ): History {
+  const unfinished = new Set(allSaves().map((game) => formatPuzzleId(game.id)));
   for (let n = 1; n <= poolSize; n++) {
-    delete history[formatPuzzleId({ level, number: n, source })];
+    const key = formatPuzzleId({ level, number: n, source });
+    const record = history[key];
+    if (!record) continue;
+    if (unfinished.has(key)) {
+      history[key] = { finished: false, released: false, startedAt: record.startedAt };
+    } else delete history[key];
   }
   return history;
 }

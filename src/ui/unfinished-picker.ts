@@ -1,13 +1,13 @@
 import { LEVEL_NAMES } from '../core/generator.ts';
 import { displayPuzzleId, sourceLabel } from '../core/types.ts';
-import { allSaves, clearSaveFor, forgetPuzzle, saveHistory } from '../game/storage.ts';
+import { allSaves, discardGame, saveHistory } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 
 /** Pick up or discard any parked game without going through Stats. */
-export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): void {
+export function openUnfinishedPicker(ctx: AppContext): void {
   openOverlay((close) => {
     const summary = el('p', { class: 'summary' });
     const rows = el('div', { class: 'unfinished-picker' });
@@ -59,10 +59,10 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
           confirmDialog(
             `Reset ${displayPuzzleId(id)}? Its progress will be discarded and the puzzle will return to the unplayed pool.`,
             () => {
-              clearSaveFor(id);
-              ctx.history = forgetPuzzle(ctx.history, id);
+              ctx.history = discardGame(ctx.history, id);
               saveHistory(ctx.history);
-              onChanged();
+              // The page behind counts both the games and what is left to play.
+              ctx.refreshMenu();
               draw();
               toast(`${displayPuzzleId(id)} reset to unplayed`);
               if (allSaves().length === 0) close();

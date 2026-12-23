@@ -367,7 +367,7 @@ class App implements AppContext {
     const not = here?.level === level && here.source === source ? here.number : undefined;
     const number = this.nextNumber(level, source, not);
     if (number === null) {
-      toast('Every puzzle in this pool has been played. Release some in Stats.');
+      toast('Every puzzle in this pool has been played. Put some back in Stats.');
       return;
     }
     this.playPuzzle({ level, number, source });
@@ -424,7 +424,7 @@ class App implements AppContext {
         if (mine !== this.ticket) return;
         this.ticket += 1;
         close();
-        this.startGame(new Game(id, puzzle));
+        this.startGame(new Game(id, puzzle), false);
       })
       .catch((err: unknown) => {
         if (mine !== this.ticket) return;
@@ -442,16 +442,16 @@ class App implements AppContext {
     game.hints = saved.hints;
     game.checks = saved.checks;
     game.importHistory({ past: saved.past, future: saved.future });
-    this.startGame(game);
+    this.startGame(game, true);
   }
 
-  private startGame(game: Game): void {
+  private startGame(game: Game, saved: boolean): void {
     this.onMenu = false;
     this.statsReturn = null;
     this.armBack();
     this.play?.destroy();
     clear(this.root);
-    const screen = new PlayScreen(this, game);
+    const screen = new PlayScreen(this, game, saved);
     this.play = screen;
     this.root.append(screen.root);
 

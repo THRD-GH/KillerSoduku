@@ -69,7 +69,7 @@ const SECTIONS: [string, string[]][] = [
       'Six belts, white through black. Each has two pools: Classic plays hand-picked grids, while New generates grids deterministically from their level and number.',
       'Tap a pool to play a random puzzle from it, hold to choose a number.',
       'Classic puzzles are numbered 3-10; New ones 3-N10. Either way the number always gives the same puzzle on every device.',
-      'The two pools keep separate history. Only unplayed puzzles are offered. To play one again, hold its pink row in Stats, which releases it.',
+      'The two pools keep separate history. Only unplayed puzzles are offered. To play one again, tap its pink row in Stats and put it back in the pool.',
     ],
   ],
   [
@@ -77,8 +77,8 @@ const SECTIONS: [string, string[]][] = [
     [
       'Per level and pool: puzzles played, puzzles finished, and the average of your best times.',
       'Each row shows your best time, the date you set it, and the hints and checks it took.',
-      'Pink rows are used up; green rows have been released back into the pool.',
-      '“Unfinished games” lists every puzzle you started and never solved, across all levels and both pools, with the one you touched most recently at the top. Each row says how long ago you put it down. Hold one to pick it up, exactly where you left it.',
+      'Pink rows are used up. Green rows are back in the pool. Tap a pink row to put it back, or hold it to do so at once.',
+      '“Unfinished games” lists the games you have started and not finished, across all levels and both pools, with the one you touched most recently at the top. Each row says how long ago you put it down. Tap one to pick it up, exactly where you left it. The latest 30 are kept.',
     ],
   ],
 ];
