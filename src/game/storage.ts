@@ -11,6 +11,8 @@ const KEY = {
   generator: 'ks:v1:generator',
   /** The newest savedAt ever taken in from a moving-day link. */
   carried: 'ks:v1:carried',
+  /** The side the keypad starts on beside the board, until Settings are saved. */
+  firstSide: 'ks:v1:first-side',
 } as const;
 
 /** How many New puzzles each level offers. Generation is unlimited; this just
@@ -45,8 +47,13 @@ export interface Settings {
    * bar gives a player on High contrast that one back rather than Night.
    */
   darkTheme: DarkTheme;
-  /** Which side the keypad sits on, with the other buttons across from it. */
+  /**
+   * Which way round the numbers and the other buttons are under the board: the
+   * side the numbers are on. The name is from when it said both things.
+   */
   keypadSide: KeypadSide;
+  /** Which side of the board the whole keypad stands on when it is beside it. */
+  landscapeSide: KeypadSide;
   /** Tint the selected cell's row, column and box. */
   highlightPeers: boolean;
   /** Tint the selected cell's cage. */
@@ -83,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'day',
   darkTheme: 'night',
   keypadSide: 'left',
+  landscapeSide: 'right',
   highlightPeers: true,
   highlightCage: true,
   highlightSameDigit: true,
@@ -147,10 +155,40 @@ function write(key: string, value: unknown): void {
   }
 }
 
+/**
+ * The side of the board for someone who has never saved any settings. A new
+ * player gets the right, as in the other games. Someone who already has games
+ * here has had the keypad on the left all along, and keeps it there. Asked once
+ * and written down, or a new player would turn into an old one with the first
+ * game they put away.
+ */
+function firstSide(): KeypadSide {
+  const known = read<KeypadSide | null>(KEY.firstSide, null);
+  if (known !== null) return known;
+  const played =
+    Object.keys(read<History>(KEY.history, {})).length > 0 ||
+    saveKeys().length > 0 ||
+    localStorage.getItem(KEY.save) !== null;
+  const side: KeypadSide = played ? 'left' : DEFAULT_SETTINGS.landscapeSide;
+  write(KEY.firstSide, side);
+  return side;
+}
+
+/**
+ * Settings from a backup, whole. One made before the side of the board was a
+ * setting of its own says nothing about it, and must go on saying nothing: then
+ * loadSettings takes it from the keypad side, which is where it stood.
+ */
+function settingsFrom(sent: Partial<Settings>): Partial<Settings> {
+  const { landscapeSide: _, ...rest } = DEFAULT_SETTINGS;
+  return { ...rest, ...sent };
+}
+
 export const loadSettings = (): Settings => {
-  const stored = read<
-    Partial<Settings> & { nightColors?: boolean; hand?: KeypadSide }
-  >(KEY.settings, {});
+  const kept = read<
+    (Partial<Settings> & { nightColors?: boolean; hand?: KeypadSide }) | null
+  >(KEY.settings, null);
+  const stored = kept ?? {};
   /*
    * Older versions stored a night on/off flag rather than a named theme, and
    * anyone who set it keeps what they chose. Only a device that has never
@@ -170,6 +208,8 @@ export const loadSettings = (): Settings => {
     theme !== 'day' ? theme : stored.darkTheme === 'contrast' ? 'contrast' : DEFAULT_SETTINGS.darkTheme;
   // 'hand' named the same choice — which side to put the keypad on.
   const keypadSide: KeypadSide = stored.keypadSide ?? stored.hand ?? DEFAULT_SETTINGS.keypadSide;
+  // One setting used to say both, so nobody's keypad changes sides by itself.
+  const landscapeSide: KeypadSide = stored.landscapeSide ?? (kept === null ? firstSide() : keypadSide);
   // A dim outside 0..1 is a hand-edited or corrupted store; clamp rather than
   // paint the page a colour nobody asked for.
   const backgroundDim =
@@ -183,7 +223,17 @@ export const loadSettings = (): Settings => {
   const newPoolSize = (NEW_POOL_SIZES as readonly number[]).includes(stored.newPoolSize as number)
     ? (stored.newPoolSize as number)
     : DEFAULT_SETTINGS.newPoolSize;
-  return { ...DEFAULT_SETTINGS, ...stored, theme, darkTheme, keypadSide, background, backgroundDim, newPoolSize };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...stored,
+    theme,
+    darkTheme,
+    keypadSide,
+    landscapeSide,
+    background,
+    backgroundDim,
+    newPoolSize,
+  };
 };
 export const saveSettings = (s: Settings): void => write(KEY.settings, s);
 
@@ -497,7 +547,7 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
-  if (data.settings) write(KEY.settings, { ...DEFAULT_SETTINGS, ...data.settings });
+  if (data.settings) write(KEY.settings, settingsFrom(data.settings));
   for (const game of saves) write(saveKeyFor(game.id), game);
 
   return { history: Object.keys(data.history as History).length, saves: saves.length };
@@ -592,7 +642,7 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
   }
 
   const fresh = localStorage.getItem(KEY.settings) === null;
-  if (fresh && data.settings) write(KEY.settings, { ...DEFAULT_SETTINGS, ...data.settings });
+  if (fresh && data.settings) write(KEY.settings, settingsFrom(data.settings));
 
   return { history: improved, saves: brought, settings: fresh && Boolean(data.settings) };
 }

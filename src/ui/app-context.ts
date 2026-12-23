@@ -15,7 +15,7 @@ export interface AppContext {
   refreshMenu(): void;
   /** Change the theme and save it, wherever it was chosen. */
   setTheme(theme: Theme): void;
-  /** Re-apply the side the keypad sits on. */
+  /** Re-apply which way round the keypad is, and its side of the board. */
   applyKeypadSide(): void;
   /** Put the chosen background behind the page, after the setting changes. */
   applyBackground(): void;

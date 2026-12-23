@@ -73,18 +73,20 @@ swaps Day with whichever dark theme was last in use.
 candidates, Tidy candidates, flagging mistakes as you go, trimming what the
 calculator writes in, Lazy mode (pencil in cages with only one possible
 combination), and which of Clear, Check, Hint and Undo need a hold. *Display*:
-Theme (Day, Night, High contrast), Background, Keypad side, highlighting, the
-timer and target time, and Keep the screen awake. Export data writes history,
-settings and every parked game to a file; Import data puts them back — a backup
-worth taking, because a browser can clear its storage without warning.
+Theme (Day, Night, High contrast), Background, Keypad side in landscape, Keypad
+orientation, highlighting, the timer and target time, and Keep the screen awake.
+Export data writes history, settings and every parked game to a file; Import data
+puts them back — a backup worth taking, because a browser can clear its storage
+without warning.
 
 Every puzzle keeps its own save, undo history included, so leaving one part-way
-and coming back to it later loses nothing. Keypad side puts the digits on the
-left (the default) or on the right under a right
-thumb, with the action buttons across from them. On a phone held sideways, and in
-a laptop window lower than 790 px, the board and controls sit side by side and
-mirror with it. The grid is marked up for screen
-readers: each cell reads out its position, its cage and what is in it.
+and coming back to it later loses nothing. Keypad orientation puts the digits on
+the left (the default) or on the right under a right thumb, with the action
+buttons across from them. On a phone held sideways, and in a laptop window lower
+than 790 px, the controls stand beside the board, numbers on top, and Keypad side
+in landscape says on which side: the right, unless you played before there were
+two settings and had it on the left. The grid is marked up for screen readers:
+each cell reads out its position, its cage and what is in it.
 
 The high-contrast theme is drawn from a colour-blind-safe palette — no meaning
 rests on telling red from green — and backs up each colour with a shape: wrong

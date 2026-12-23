@@ -271,7 +271,7 @@
     padding: 8px;
   }
 
-  :root[data-keypad='left'] .overlay.bottom-sheet {
+  :root[data-beside='left'] .overlay.bottom-sheet {
     justify-items: start;
   }
 
@@ -319,16 +319,16 @@
   }
 
   /* Keypad on the left: the board changes sides and the column follows. */
-  :root[data-keypad='left'] .screen.play {
+  :root[data-beside='left'] .screen.play {
     grid-template-columns: minmax(0, 264px) var(--board);
   }
 
-  :root[data-keypad='left'] .screen.play > .board {
+  :root[data-beside='left'] .screen.play > .board {
     grid-column: 2;
   }
 
-  :root[data-keypad='left'] .screen.play > .titlebar,
-  :root[data-keypad='left'] .screen.play > .controls {
+  :root[data-beside='left'] .screen.play > .titlebar,
+  :root[data-beside='left'] .screen.play > .controls {
     grid-column: 1;
   }
 
@@ -336,12 +336,56 @@
    * Numbers on top, the aids underneath, rather than two columns side by side.
    * The column beside the board is tall and narrow, which suits a 3x3 keypad
    * above a pair of button columns far better than it suits both of them
-   * squeezed in next to each other. The keypad-side rule sets a row direction,
+   * squeezed in next to each other. The orientation rule sets a row direction,
    * so it has to be outranked here.
    */
   .screen.play > .controls,
   :root[data-keypad='right'] .screen.play > .controls {
     flex-direction: column;
+  }
+
+  /* And inside the column the numbers have no side to be on. What mirrors there
+     follows the side of the board: New, Restart, the clock and Pause are out at
+     the edge of the screen, whichever side that is. */
+  :root[data-beside='left'] .controls .actions {
+    direction: ltr;
+  }
+
+  :root[data-beside='right'] .controls .actions {
+    direction: rtl;
+  }
+
+  :root[data-beside='right'] .controls .actions > * {
+    direction: ltr;
+  }
+
+  :root[data-beside='left'] .under-keys {
+    flex-direction: row;
+  }
+
+  :root[data-beside='right'] .under-keys {
+    flex-direction: row-reverse;
+  }
+
+  /* The calculator opens over the column, its digits on the column's side. */
+  :root[data-beside='left'] .calc-body {
+    grid-template-columns: 150px 148px;
+  }
+
+  :root[data-beside='left'] .calc-body > .calc-left,
+  :root[data-beside='right'] .calc-body > .results {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  :root[data-beside='right'] .calc-body {
+    grid-template-columns: 148px 150px;
+  }
+
+  :root[data-beside='right'] .calc-body > .calc-left,
+  :root[data-beside='left'] .calc-body > .results {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   /* In a column this is a share of the height. The digits get the larger part:
@@ -444,7 +488,7 @@
     grid-template-columns: var(--board) 264px;
   }
 
-  :root[data-keypad='left'] body.has-bg .screen.play {
+  :root[data-beside='left'] body.has-bg .screen.play {
     grid-template-columns: 264px var(--board);
   }
 
@@ -523,8 +567,8 @@
     padding: 8px 0 max(8px, calc(100dvh - var(--board) - 8px));
   }
 
-  :root[data-keypad='left'] .overlay.bottom-sheet,
-  :root[data-keypad='left'] .overlay.hint-sheet {
+  :root[data-beside='left'] .overlay.bottom-sheet,
+  :root[data-beside='left'] .overlay.hint-sheet {
     justify-items: start;
   }
 

@@ -215,7 +215,7 @@ export class PlayScreen {
 
   private buildControls(): HTMLElement {
     // A phone-keypad 3x3 block; everything else stacks beside it. Which side
-    // each ends up on is the Keypad side setting, applied in CSS.
+    // each ends up on is the Keypad orientation setting, applied in CSS.
     const numpad = el('div', { class: 'numpad' });
     for (let d = 1; d <= 9; d++) {
       const key = el('button', { class: 'key', 'data-key': d }, String(d));

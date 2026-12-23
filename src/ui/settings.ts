@@ -75,9 +75,16 @@ const POOL_SIZES: { value: string; label: string }[] = NEW_POOL_SIZES.map((n) =>
   label: n.toLocaleString('en-GB'),
 }));
 
-const KEYPAD_SIDES: { value: KeypadSide; label: string }[] = [
+/** The side of the board, for the whole keypad. */
+const BOARD_SIDES: { value: KeypadSide; label: string }[] = [
   { value: 'left', label: 'Left' },
   { value: 'right', label: 'Right' },
+];
+
+/** The side of the keypad, for the numbers. */
+const NUMBER_SIDES: { value: KeypadSide; label: string }[] = [
+  { value: 'left', label: 'Numbers left' },
+  { value: 'right', label: 'Numbers right' },
 ];
 
 /**
@@ -253,19 +260,24 @@ export function openSettings(ctx: AppContext): void {
         },
       ),
     );
-    const keypadRow = stacked(
-      'Keypad side',
-      null,
-      picker(
-        KEYPAD_SIDES,
-        () => ctx.settings.keypadSide,
-        (side) => {
-          ctx.settings.keypadSide = side;
-          saveSettings(ctx.settings);
-          ctx.applyKeypadSide();
-        },
-      ),
-    );
+    const sideRow = (
+      title: string,
+      sides: { value: KeypadSide; label: string }[],
+      key: 'landscapeSide' | 'keypadSide',
+    ): HTMLElement =>
+      stacked(
+        title,
+        null,
+        picker(
+          sides,
+          () => ctx.settings[key],
+          (side) => {
+            ctx.settings[key] = side;
+            saveSettings(ctx.settings);
+            ctx.applyKeypadSide();
+          },
+        ),
+      );
 
     const flip = (key: BooleanSetting): void => {
       ctx.settings[key] = !ctx.settings[key];
@@ -370,7 +382,8 @@ export function openSettings(ctx: AppContext): void {
     const displayRows: HTMLElement[] = [
       themeRow,
       backgroundRow,
-      keypadRow,
+      sideRow('Keypad side in landscape', BOARD_SIDES, 'landscapeSide'),
+      sideRow('Keypad orientation', NUMBER_SIDES, 'keypadSide'),
       stacked('Highlight', null, highlights),
       ...SCREEN_TOGGLES.map(toggleRow),
     ];

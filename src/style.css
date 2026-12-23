@@ -691,11 +691,10 @@ textarea {
 }
 
 /*
- * Keypad on the right: the digits go under a right thumb and the action
- * buttons cross to the other side. Left is the default and the layout the
- * original control layout uses. One flip covers both orientations — in landscape the
- * controls sit beside the board, so reversing them lands the keypad out at
- * the edge on the same side.
+ * Numbers on the right (Keypad orientation): the digits go under a right thumb
+ * and the action buttons cross to the other side. Left is the default. This is
+ * for the controls under the board; beside it, the side of the board decides
+ * (data-beside, in styles/responsive.css).
  */
 :root[data-keypad='right'] .controls {
   flex-direction: row-reverse;
@@ -2236,17 +2235,16 @@ textarea {
   }
 
   /* Keypad on the left: the board moves across and the controls take its
-     place, so the keypad ends up at the left edge — the mirror image of the
-     right-hand layout, where the controls reverse instead (.controls above). */
-  :root[data-keypad='left'] .screen.play {
+     place. */
+  :root[data-beside='left'] .screen.play {
     grid-template-columns: minmax(0, 1fr) var(--board);
   }
 
-  :root[data-keypad='left'] .screen.play > .board {
+  :root[data-beside='left'] .screen.play > .board {
     grid-column: 2;
   }
 
-  :root[data-keypad='left'] .screen.play > .controls {
+  :root[data-beside='left'] .screen.play > .controls {
     grid-column: 1;
     grid-row: 2;
   }

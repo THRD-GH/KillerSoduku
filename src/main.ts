@@ -233,9 +233,10 @@ class App implements AppContext {
     keepScreenAwake(this.settings.keepAwake && this.play !== null && !this.play.isPaused);
   }
 
-  /** Landscape reads this off the root, so no screen has to be rebuilt. */
+  /** The styles read both off the root, so no screen has to be rebuilt. */
   applyKeypadSide(): void {
     document.documentElement.dataset.keypad = this.settings.keypadSide;
+    document.documentElement.dataset.beside = this.settings.landscapeSide;
   }
 
   applyBackground(): void {
