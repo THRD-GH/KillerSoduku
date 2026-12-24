@@ -80,8 +80,8 @@ export function openOverlay(
   opts: {
     dismissable?: boolean;
     /**
-     * Not to be closed unread: for its first moment on screen a tap beside it
-     * and Escape do nothing. Its buttons answer at once all the same.
+     * Not to be closed or pressed unread: for its first moment on screen nothing
+     * on this panel or beside it answers, and Escape does nothing either.
      */
     readFirst?: boolean;
     overlayClass?: string;
@@ -104,7 +104,6 @@ export function openOverlay(
   const origin = lastPress();
   let guarded = true;
   let pressedHere = false;
-  const tooSoon = (): boolean => guarded && opts.readFirst === true;
 
   const belongsToOpeningGesture = (e: PointerEvent): boolean => {
     if (origin === null) return false;
@@ -128,19 +127,26 @@ export function openOverlay(
       // the panel, and all three belong to the gesture, not to the panel.
       pressedHere = true;
       if (!guarded) return;
-      if (!belongsToOpeningGesture(e)) return;
+      if (!opts.readFirst && !belongsToOpeningGesture(e)) return;
       e.preventDefault();
       // Immediate: a press that lands on the backdrop has the backdrop's own
       // dismissal listener waiting on the very same node, which plain
       // stopPropagation does nothing about.
       e.stopImmediatePropagation();
-      const eatClick = (click: Event): void => {
+      const eatClick = (click: MouseEvent): void => {
+        // Enter and a screen reader's press belong to no finger.
+        if (click.detail === 0) return;
         click.preventDefault();
         click.stopPropagation();
+        done();
+      };
+      // Until the next press, not for a time: the finger may stay down for longer.
+      const done = (): void => {
         window.removeEventListener('click', eatClick, true);
+        window.removeEventListener('pointerdown', done, true);
       };
       window.addEventListener('click', eatClick, true);
-      window.setTimeout(() => window.removeEventListener('click', eatClick, true), TAP_GUARD_MS);
+      window.addEventListener('pointerdown', done, true);
     },
     true,
   );
@@ -190,7 +196,7 @@ export function openOverlay(
 
   const onKey = (e: KeyboardEvent): void => {
     if (e.key === 'Tab' && stack[stack.length - 1] === entry) keepTabInside(e);
-    if (e.key !== 'Escape' || !dismissable || tooSoon()) return;
+    if (e.key !== 'Escape' || !dismissable || (guarded && opts.readFirst)) return;
     /*
      * Only the panel on top answers, and it answers alone. Every open panel has
      * one of these listeners on the document itself, and on one node they all
@@ -213,11 +219,11 @@ export function openOverlay(
   panel.tabIndex = -1;
   backdrop.append(panel);
   if (dismissable) {
-    // A press belonging to the gesture that opened this panel never gets this
-    // far, and anything that does is a deliberate tap outside it. It means what
-    // it means, however soon it came, unless the panel asks to be read first.
+    // No guard check here: a press that is not to count, because it belongs to
+    // the gesture that opened this panel or comes before the panel can be read,
+    // never gets this far. Anything that does is a deliberate tap outside it.
     backdrop.addEventListener('pointerdown', (e) => {
-      if (e.target !== backdrop || tooSoon()) return;
+      if (e.target !== backdrop) return;
       // The finger is still down. Its click comes once the panel is gone, and
       // would press whatever lies there on the page behind.
       takePress(backdrop);
