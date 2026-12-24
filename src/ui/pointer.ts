@@ -37,6 +37,15 @@ export interface TapOptions {
 
 const DEFAULT_LONG_MS = 450;
 
+/** One finger on a control: where it went down, its hold, and whether another has joined it since. */
+interface Press {
+  index: number;
+  timer: number | undefined;
+  /** Down for as long as a hold takes, so lifting it is not a tap. */
+  long: boolean;
+  joined: boolean;
+}
+
 /**
  * Where the finger last landed, anywhere in the app.
  *
@@ -134,12 +143,15 @@ window.addEventListener(
  * make every digit entry feel laggy. So on a double-click the caller gets
  * `onDouble` *after* having already had `onTap`, and is expected to undo the
  * tap before applying the stronger action.
+ *
+ * Every finger is followed by itself, since two thumbs overlap: the second is
+ * down before the first has lifted, and both have typed something. A finger
+ * that another one joins no longer holds, though. A thumb that only rests on a
+ * key writes nothing, neither when its time is up nor when it lifts.
  */
 export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Event) => number): void {
   const longMs = opts.longMs ?? DEFAULT_LONG_MS;
-  let timer: number | undefined;
-  let longFired = false;
-  let downIndex = -1;
+  const presses = new Map<number, Press>();
   /**
    * The last two taps. A double-click only counts when both of them hit the
    * same target: browsers fire dblclick for two quick clicks on *different*
@@ -156,50 +168,56 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
   const index = (e: Event): number => (indexOf ? indexOf(e) : 0);
 
-  const cancel = (): void => {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
+  const endHold = (press: Press | undefined): void => {
+    if (press?.timer === undefined) return;
+    clearTimeout(press.timer);
+    press.timer = undefined;
   };
 
   target.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     startedOn.set(e.pointerId, target);
-    downIndex = index(e);
-    if (downIndex < 0) return;
-    longFired = false;
-    cancel();
-    timer = window.setTimeout(() => {
-      longFired = true;
-      timer = undefined;
-      opts.onLong?.(downIndex);
+    endHold(presses.get(e.pointerId));
+    const press: Press = { index: index(e), timer: undefined, long: false, joined: false };
+    presses.set(e.pointerId, press);
+    if (press.index < 0) return;
+    for (const other of presses.values()) if (other !== press) other.joined = true;
+    press.timer = window.setTimeout(() => {
+      press.timer = undefined;
+      press.long = true;
+      if (press.joined) return;
+      // The hold is the whole gesture: no tap before it makes a pair with one after.
+      recentTaps.length = 0;
+      opts.onLong?.(press.index);
     }, longMs);
-    if (opts.tapOnDown) opts.onTap?.(downIndex);
+    if (opts.tapOnDown) opts.onTap?.(press.index);
   });
 
   target.addEventListener('pointerup', (e) => {
     if (startedOn.get(e.pointerId) !== target) return;
     dealtWith = target;
-    cancel();
-    if (longFired) {
-      // Swallow the click that follows a long-press, and the gesture with it.
+    const press = presses.get(e.pointerId);
+    if (press === undefined) return;
+    presses.delete(e.pointerId);
+    endHold(press);
+    if (press.long) {
+      // Swallow the click that follows a long-press.
       e.preventDefault();
-      recentTaps.length = 0;
       return;
     }
 
     const lifted = index(e);
     // Where the finger came up, or where it went down if it came up somewhere
     // that means nothing — off the grid, or on the gap between two keys.
-    const i = lifted >= 0 ? lifted : downIndex;
+    const i = lifted >= 0 ? lifted : press.index;
     if (i < 0) return;
-    if (i !== downIndex && !opts.forgiveDrift) return;
+    if (i !== press.index && !opts.forgiveDrift) return;
 
     // Already delivered on the way down. Landing somewhere else on the way up
-    // still counts, so the cursor follows a finger that slid.
+    // still counts, so the cursor follows a finger that slid, unless another
+    // has been put down since: the one pressed last is the one that is meant.
     if (opts.tapOnDown) {
-      if (i !== downIndex) opts.onTap?.(i);
+      if (i !== press.index && !press.joined) opts.onTap?.(i);
       return;
     }
 
@@ -221,9 +239,11 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     }
   });
 
-  for (const ev of ['pointercancel', 'pointerleave'] as const) {
-    target.addEventListener(ev, cancel);
-  }
+  target.addEventListener('pointercancel', (e) => {
+    endHold(presses.get(e.pointerId));
+    presses.delete(e.pointerId);
+  });
+  target.addEventListener('pointerleave', (e) => endHold(presses.get(e.pointerId)));
 
   /*
    * Kept as a second route in, for a double-click slower than DOUBLE_TAP_MS
