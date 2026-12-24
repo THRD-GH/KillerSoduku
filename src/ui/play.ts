@@ -10,6 +10,7 @@ import {
   puzzleLink,
   markFinished,
   markStarted,
+  saveClock,
   saveGame,
   levelStats,
   saveHistory,
@@ -1101,9 +1102,15 @@ export class PlayScreen {
    * to Stats and straight back would rebuild the board from a save written
    * before that move, and the timer would then land on top of the new screen's
    * own saving. Called when the screen goes, and when the page does.
+   *
+   * With no move waiting there is still the time since the last one, which the
+   * stored game knows nothing of.
    */
   flushSave(): void {
-    if (this.saveTimer === undefined) return;
+    if (this.saveTimer === undefined) {
+      if (!this.game.completed) saveClock(this.game);
+      return;
+    }
     clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
     this.writeSave();
