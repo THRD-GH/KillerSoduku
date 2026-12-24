@@ -230,7 +230,7 @@ class App implements AppContext {
 
   /** Only worth holding while a puzzle is open and running. */
   applyWakeLock(): void {
-    keepScreenAwake(this.settings.keepAwake && this.play !== null && !this.play.isPaused);
+    keepScreenAwake(this.settings.keepAwake && this.play !== null && this.play.isRunning);
   }
 
   /** The styles read both off the root, so no screen has to be rebuilt. */
@@ -245,6 +245,8 @@ class App implements AppContext {
 
   /** Storage was replaced underneath us (an import); start again from it. */
   reload(): void {
+    this.takeDown();
+    this.finished = null;
     this.settings = loadSettings();
     this.history = loadHistory();
     this.applyTheme();
@@ -262,9 +264,37 @@ class App implements AppContext {
     if (this.play === null) this.goMenu();
   }
 
-  private mount(node: HTMLElement): void {
-    this.play?.destroy();
+  /**
+   * The board last finished, kept until another puzzle is on the screen, so that
+   * a look at Stats or a stray press on Main menu does not cost it. Only ever in
+   * memory: a finished game is not stored.
+   */
+  private finished: Game | null = null;
+
+  get finishedBoard(): PuzzleId | null {
+    return this.finished?.id ?? null;
+  }
+
+  /**
+   * Back to it, on a new screen, so that whatever was changed in the meantime
+   * shows. The game is over already, so nothing is counted or stored again.
+   */
+  openFinishedBoard(): void {
+    if (this.finished === null) return;
+    this.ticket += 1;
+    this.startGame(this.finished, false);
+  }
+
+  /** The puzzle on screen goes, and only a finished one is kept. */
+  private takeDown(): void {
+    if (this.play === null) return;
+    this.finished = this.play.finishedGame;
+    this.play.destroy();
     this.play = null;
+  }
+
+  private mount(node: HTMLElement): void {
+    this.takeDown();
     clear(this.root);
     this.root.append(node);
   }
@@ -277,8 +307,9 @@ class App implements AppContext {
    * leaves the button looking dead with nothing to show for the press.
    */
   goMenu(): void {
-    // The last entry is written before the page is built, which reads the saves.
-    this.play?.flushSave();
+    // First the puzzle goes: that writes its last entry and keeps a finished
+    // board, and the page is built from both.
+    this.takeDown();
     this.ticket += 1;
     this.onMenu = true;
     this.statsReturn = null;
@@ -302,8 +333,8 @@ class App implements AppContext {
   /**
    * Opened from a puzzle, Stats hands that puzzle back — rebuilt from its save,
    * which the screen wrote on its way out, so the board is where you left it
-   * and the clock picks up where it stopped. Opened from the menu, back is the
-   * menu.
+   * and the clock picks up where it stopped. A finished one has no save and is
+   * still here. Opened from the menu, back is the menu.
    */
   leaveStats(): void {
     const id = this.statsReturn;
@@ -312,7 +343,9 @@ class App implements AppContext {
       this.goMenu();
       return;
     }
-    this.playPuzzle(id);
+    // Whatever puzzle Stats was opened from, a board kept since is that one.
+    if (this.finished !== null) this.openFinishedBoard();
+    else this.playPuzzle(id);
   }
 
   openHelp(): void {
@@ -456,11 +489,13 @@ class App implements AppContext {
     this.onMenu = false;
     this.statsReturn = null;
     this.armBack();
-    this.play?.destroy();
+    this.takeDown();
     clear(this.root);
     const screen = new PlayScreen(this, game, saved);
     this.play = screen;
+    this.finished = screen.finishedGame;
     this.root.append(screen.root);
+    if (this.finished !== null) return;
 
     // Make the next one while this one is being played.
     const { level, number, source } = game.id;

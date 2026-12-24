@@ -31,6 +31,10 @@ export interface AppContext {
   statsReturn: PuzzleId | null;
   /** Leave Stats: back to that puzzle if there is one, otherwise the menu. */
   leaveStats(): void;
+  /** The board last finished, while it is kept. */
+  readonly finishedBoard: PuzzleId | null;
+  /** Put that board back on the screen. */
+  openFinishedBoard(): void;
   openHelp(): void;
   openSettings(): void;
   playPuzzle(id: PuzzleId): void;

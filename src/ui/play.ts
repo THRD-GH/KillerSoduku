@@ -160,7 +160,8 @@ export class PlayScreen {
     if (saved) this.keep();
 
     this.render();
-    this.start();
+    // A finished board come back to: no clock to run, no screen to keep awake.
+    if (!game.completed) this.start();
   }
 
   // ---------------------------------------------------------------- building
@@ -1216,8 +1217,14 @@ export class PlayScreen {
     this.pauseNode = null;
   }
 
-  get isPaused(): boolean {
-    return this.paused;
+  /** Being played: neither paused nor finished. */
+  get isRunning(): boolean {
+    return !this.paused && !this.game.completed;
+  }
+
+  /** The game, once it is finished, for the app to keep when this screen goes. */
+  get finishedGame(): Game | null {
+    return this.game.completed ? this.game : null;
   }
 
   /** Which puzzle this screen is showing, for anything that means to come back. */

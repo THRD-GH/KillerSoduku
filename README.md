@@ -107,7 +107,9 @@ Played puzzles drop out of their pool until put back from Stats. Stats shows
 the running totals, the unfinished games and the per-level history all at once;
 tap an unfinished row to pick that game up. Installed as a PWA, the phone's
 back gesture closes the open panel, then returns to the menu, and only leaves
-the app from the menu itself.
+the app from the menu itself. The board you finished last stays within reach
+until you start another puzzle: Stats leads back to it, and the main page has a
+Finished board button for it.
 
 ### The Classic packs
 

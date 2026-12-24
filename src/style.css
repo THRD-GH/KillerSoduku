@@ -978,14 +978,31 @@ textarea {
   opacity: 0.85;
 }
 
-/* The full-width one on the menu — resume, or the unfinished list — takes the
-   house stamp: small mono capitals and a coral shadow. */
-.actions .btn.primary.wide {
+/* The one on the menu — resume, or the unfinished list — takes the house stamp:
+   small mono capitals and a coral shadow. The finished board beside it has the
+   same lettering and stays plain. */
+.screen.menu > .actions .btn {
   font-family: var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 13px;
+}
+
+.actions .btn.primary.wide {
   box-shadow: 4px 4px 0 var(--coral);
+}
+
+/* They share the row, each as wide as its words ask, and the second goes under
+   the first only where the two do not fit. */
+.screen.menu > .actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.screen.menu > .actions .btn {
+  flex: 1 1 auto;
+  padding-inline: 10px;
+  white-space: nowrap;
 }
 
 /* ---------- menu / level select ---------- */

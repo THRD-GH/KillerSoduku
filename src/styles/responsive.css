@@ -71,6 +71,13 @@
     font-size: 24px;
   }
 
+  /* With two buttons beside it the title keeps its one line and the kicker goes. */
+  @media (max-width: 699px) {
+    .screen.menu.two-buttons > .hero .kicker {
+      display: none;
+    }
+  }
+
   /* Resume beside the title rather than under the list. */
   .screen.menu > .actions {
     grid-column: 2;

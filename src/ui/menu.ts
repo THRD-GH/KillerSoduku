@@ -55,9 +55,14 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   );
 
   const resumeBtn = el('button', { class: 'btn primary wide' });
-  const resumeActions = el('div', { class: 'actions' }, resumeBtn);
+  const finishedBtn = el('button', { class: 'btn wide' }, 'Finished board');
+  const resumeActions = el('div', { class: 'actions' }, resumeBtn, finishedBtn);
   const parked = allSaves();
-  resumeActions.hidden = parked.length === 0;
+  const finished = ctx.finishedBoard;
+  resumeBtn.hidden = parked.length === 0;
+  finishedBtn.hidden = finished === null;
+  resumeActions.hidden = resumeBtn.hidden && finishedBtn.hidden;
+  screen.classList.toggle('two-buttons', !resumeBtn.hidden && !finishedBtn.hidden);
   resumeBtn.textContent =
     parked.length === 1 ? `Resume ${displayPuzzleId(parked[0].id)}` : `${parked.length} unfinished games`;
   resumeBtn.addEventListener('click', () => {
@@ -65,6 +70,8 @@ export function buildMenu(ctx: AppContext): HTMLElement {
     if (saves.length === 1) ctx.playPuzzle(saves[0].id);
     else if (saves.length > 1) openUnfinishedPicker(ctx);
   });
+  if (finished !== null) finishedBtn.setAttribute('aria-label', `Finished board ${displayPuzzleId(finished)}`);
+  finishedBtn.addEventListener('click', () => ctx.openFinishedBoard());
 
   const list = el('div', { class: 'levels' });
   for (const level of LEVELS) list.append(buildLevelPanel(ctx, level));
