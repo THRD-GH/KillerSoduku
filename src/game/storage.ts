@@ -147,11 +147,14 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-function write(key: string, value: unknown): void {
+/** False if it could not be kept. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // Private browsing or a full quota — the game still plays, it just forgets.
+    return false;
   }
 }
 
@@ -235,7 +238,9 @@ export const loadSettings = (): Settings => {
     newPoolSize,
   };
 };
-export const saveSettings = (s: Settings): void => write(KEY.settings, s);
+export const saveSettings = (s: Settings): void => {
+  write(KEY.settings, s);
+};
 
 /** What the button on the bar does next: day from either dark theme, and back to the dark one last in use. */
 export const nextTheme = (settings: Pick<Settings, 'theme' | 'darkTheme'>): Theme =>
@@ -280,7 +285,9 @@ export const loadHistory = (): History => {
   if (renamed) write(KEY.history, out);
   return out;
 };
-export const saveHistory = (h: History): void => write(KEY.history, h);
+export const saveHistory = (h: History): void => {
+  write(KEY.history, h);
+};
 
 /**
  * Games are saved one key per puzzle, so every unfinished game keeps its own
@@ -330,14 +337,16 @@ export function latestSave(): SavedGame | null {
 }
 
 /**
- * Keep a game. Once there are more than we keep the oldest go, and the ids of
- * those that went come back, so that the player can be told.
+ * Keep a game. `savedAt` is when it was written, or null if it could not be.
+ * Once there are more than we keep the oldest go, and the ids of those that
+ * went come back too, so that the player can be told.
  */
-export function saveGame(game: SavedGame): PuzzleId[] {
-  write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });
+export function saveGame(game: SavedGame): { savedAt: number | null; gone: PuzzleId[] } {
+  const now = Date.now();
+  const savedAt = write(saveKeyFor(game.id), { ...game, savedAt: now }) ? now : null;
 
   const keys = saveKeys();
-  if (keys.length <= MAX_SAVES) return [];
+  if (keys.length <= MAX_SAVES) return { savedAt, gone: [] };
   const byAge = keys
     .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
     .sort((a, b) => a.at - b.at);
@@ -347,7 +356,16 @@ export function saveGame(game: SavedGame): PuzzleId[] {
     const id = parsePuzzleId(key.slice(savePrefix.length));
     if (id) gone.push(id);
   }
-  return gone;
+  return { savedAt, gone };
+}
+
+/** Whether two games stand at the same position: the same entries and marks. */
+export function samePosition(
+  a: Pick<SavedGame, 'values' | 'pencils'>,
+  b: Pick<SavedGame, 'values' | 'pencils'>,
+): boolean {
+  const same = (x: number[], y: number[]): boolean => x.every((v, i) => v === y[i]);
+  return same(a.values, b.values) && same(a.pencils, b.pencils);
 }
 
 /**
@@ -355,14 +373,16 @@ export function saveGame(game: SavedGame): PuzzleId[] {
  * clock is written, and only over the position it belongs to: a second tab that
  * was left open must not put its older entries, or its time, over newer ones.
  * A puzzle with nothing stored stays that way, whether it was never started,
- * has been solved, or was removed somewhere else.
+ * has been solved, or was removed somewhere else. Returns when it was written,
+ * or null if it was not.
  */
-export function saveClock(game: Pick<SavedGame, 'id' | 'values' | 'pencils' | 'elapsedMs'>): void {
+export function saveClock(
+  game: Pick<SavedGame, 'id' | 'values' | 'pencils' | 'elapsedMs'>,
+): number | null {
   const saved = loadSaveFor(game.id);
-  if (saved === null || saved.elapsedMs >= game.elapsedMs) return;
-  const same = (a: number[], b: number[]): boolean => a.every((v, i) => v === b[i]);
-  if (!same(saved.values, game.values) || !same(saved.pencils, game.pencils)) return;
-  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: Date.now() });
+  if (saved === null || saved.elapsedMs >= game.elapsedMs || !samePosition(saved, game)) return null;
+  const savedAt = Date.now();
+  return write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt }) ? savedAt : null;
 }
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));

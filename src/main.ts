@@ -83,9 +83,17 @@ class App implements AppContext {
      */
     window.addEventListener('pagehide', () => this.play?.flushSave());
     document.addEventListener('keydown', (e) => this.play?.handleKey(e));
+    /*
+     * The game can be open twice, as the installed app and in a forgotten tab.
+     * The copy that is shown again first takes in what was played in the other,
+     * and two windows side by side tell each other as it is stored.
+     */
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.play?.pause();
+      else this.play?.catchUp();
     });
+    window.addEventListener('pageshow', () => this.play?.catchUp());
+    window.addEventListener('storage', () => this.play?.catchUp());
 
     // A shared link names a puzzle outright; honour it instead of the menu.
     const linked = linkedPuzzle();
@@ -282,7 +290,7 @@ class App implements AppContext {
   openFinishedBoard(): void {
     if (this.finished === null) return;
     this.ticket += 1;
-    this.startGame(this.finished, false);
+    this.startGame(this.finished);
   }
 
   /** The puzzle on screen goes, and only a finished one is kept. */
@@ -464,7 +472,7 @@ class App implements AppContext {
         if (mine !== this.ticket) return;
         this.ticket += 1;
         close();
-        this.startGame(new Game(id, puzzle), false);
+        this.startGame(new Game(id, puzzle));
       })
       .catch((err: unknown) => {
         if (mine !== this.ticket) return;
@@ -474,18 +482,13 @@ class App implements AppContext {
   }
 
   private resume(saved: SavedGame): void {
-    const game = new Game(saved.id, saved.puzzle, {
-      values: saved.values,
-      pencils: saved.pencils,
-    });
-    game.elapsedMs = saved.elapsedMs;
-    game.hints = saved.hints;
-    game.checks = saved.checks;
-    game.importHistory({ past: saved.past, future: saved.future });
-    this.startGame(game, true);
+    const game = new Game(saved.id, saved.puzzle);
+    game.load(saved);
+    this.startGame(game, saved);
   }
 
-  private startGame(game: Game, saved: boolean): void {
+  /** `saved` is the stored game it was picked up from, if it was. */
+  private startGame(game: Game, saved?: SavedGame): void {
     this.onMenu = false;
     this.statsReturn = null;
     this.armBack();

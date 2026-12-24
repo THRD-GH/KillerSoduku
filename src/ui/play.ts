@@ -7,15 +7,18 @@ import {
   MAX_SAVES,
   clearSaveFor,
   discardGame,
+  loadSaveFor,
   puzzleLink,
   markFinished,
   markStarted,
+  samePosition,
   saveClock,
   saveGame,
   levelStats,
   saveHistory,
   saveSettings,
 } from '../game/storage.ts';
+import type { SavedGame } from '../game/storage.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
@@ -143,8 +146,14 @@ export class PlayScreen {
    */
   private kept = false;
 
-  /** `saved` says that the game was put down before and is being picked up. */
-  constructor(ctx: AppContext, game: Game, saved: boolean) {
+  /**
+   * When the stored game was written, as this copy last read or wrote it. If it
+   * says anything else, another copy of the game has gone on with the puzzle.
+   */
+  private storedAt: number | null = null;
+
+  /** `saved` is the stored game this one is being picked up from, if it is. */
+  constructor(ctx: AppContext, game: Game, saved?: SavedGame) {
     this.ctx = ctx;
     this.game = game;
     this.board = new Board(game, ctx.settings, this.tallyCages);
@@ -157,7 +166,10 @@ export class PlayScreen {
       if (filled > 0) toast(`Lazy mode filled ${many(filled, 'candidate cell')}`);
     }
 
-    if (saved) this.keep();
+    if (saved) {
+      this.storedAt = saved.savedAt ?? 0;
+      this.keep();
+    }
 
     this.render();
     // A finished board come back to: no clock to run, no screen to keep awake.
@@ -1110,7 +1122,7 @@ export class PlayScreen {
    */
   flushSave(): void {
     if (this.saveTimer === undefined) {
-      if (!this.game.completed) saveClock(this.game);
+      if (!this.game.completed) this.storedAt = saveClock(this.game) ?? this.storedAt;
       return;
     }
     clearTimeout(this.saveTimer);
@@ -1121,7 +1133,7 @@ export class PlayScreen {
   private writeSave(): void {
     // A finished puzzle keeps no save; the win cleared it deliberately.
     if (this.game.completed) return;
-    const gone = saveGame({
+    const { savedAt, gone } = saveGame({
       id: this.game.id,
       puzzle: this.game.puzzle,
       values: this.game.values,
@@ -1132,6 +1144,8 @@ export class PlayScreen {
       // Undo and redo travel with the save; only finishing throws them away.
       ...this.game.exportHistory(),
     });
+    // Not written, the stored game is still the one seen before.
+    this.storedAt = savedAt ?? this.storedAt;
     if (gone.length === 0) return;
     for (const id of gone) this.ctx.history = discardGame(this.ctx.history, id);
     saveHistory(this.ctx.history);
@@ -1140,6 +1154,32 @@ export class PlayScreen {
         (gone.length === 1 ? `, ${displayPuzzleId(gone[0])}, was removed.` : ` ${gone.length} were removed.`),
       5000,
     );
+  }
+
+  /**
+   * Take in what another copy of the game has stored for this puzzle since,
+   * before anyone goes on here. Nothing is written, or two windows would answer
+   * each other for ever. An entry made here that is still waiting to be stored
+   * wins, and a finished board stays as it is.
+   */
+  catchUp(): void {
+    if (this.game.completed || this.saveTimer !== undefined) return;
+    const saved = loadSaveFor(this.game.id);
+    if (saved === null) {
+      // Solved or thrown away over there. The board stays, and the next entry
+      // on it starts the puzzle again.
+      this.kept = false;
+      return;
+    }
+    if ((saved.savedAt ?? 0) === this.storedAt) return;
+    this.storedAt = saved.savedAt ?? 0;
+    this.kept = true;
+    // The clock here may be ahead of the stored one, over the same position.
+    const elapsedMs = samePosition(saved, this.game) ? this.game.elapsedMs : 0;
+    this.game.load(saved);
+    this.game.elapsedMs = Math.max(saved.elapsedMs, elapsedMs);
+    this.recentTaps.length = 0;
+    this.render();
   }
 
   start(): void {
@@ -1181,7 +1221,9 @@ export class PlayScreen {
   pause(): void {
     if (this.paused || this.game.completed) return;
     this.paused = true;
-    if (this.kept) this.scheduleSave();
+    // At once: a phone stops a hidden page with its timers in it, and lets them
+    // run on when it is shown again, perhaps a day later.
+    this.flushSave();
     // Put down mid-puzzle: let the screen behave normally again.
     keepScreenAwake(false);
 

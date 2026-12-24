@@ -4,7 +4,7 @@ import { nextStep } from '../core/techniques.ts';
 import type { Step } from '../core/techniques.ts';
 import { combosFor, findCombos } from '../core/combos.ts';
 import type { Cage, Puzzle, PuzzleId } from '../core/types.ts';
-import type { Settings } from './storage.ts';
+import type { SavedGame, Settings } from './storage.ts';
 
 interface CellDelta {
   index: number;
@@ -34,13 +34,24 @@ export class Game {
   private future: Move[] = [];
   private cageIndex: Int16Array;
 
-  constructor(id: PuzzleId, puzzle: Puzzle, restore?: { values: number[]; pencils: number[] }) {
+  constructor(id: PuzzleId, puzzle: Puzzle) {
     this.id = id;
     this.puzzle = puzzle;
-    this.values = restore ? [...restore.values] : new Array<number>(CELLS).fill(0);
-    this.pencils = restore ? [...restore.pencils] : new Array<number>(CELLS).fill(0);
+    this.values = new Array<number>(CELLS).fill(0);
+    this.pencils = new Array<number>(CELLS).fill(0);
     this.cageIndex = new Int16Array(CELLS).fill(-1);
     puzzle.cages.forEach((cage, i) => cage.cells.forEach((c) => (this.cageIndex[c] = i)));
+  }
+
+  /** Go on from a stored game: its board, clock, counts and undo. */
+  load(saved: SavedGame): void {
+    this.values = [...saved.values];
+    this.pencils = [...saved.pencils];
+    this.errors.clear();
+    this.elapsedMs = saved.elapsedMs;
+    this.hints = saved.hints;
+    this.checks = saved.checks;
+    this.importHistory({ past: saved.past, future: saved.future });
   }
 
   /**
