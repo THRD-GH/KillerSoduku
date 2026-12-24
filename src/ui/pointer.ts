@@ -117,19 +117,19 @@ window.addEventListener(
   early,
 );
 
-/** A second tap this soon after the page has changed, and this near to the first, belongs to the first. */
+/** A second tap this soon after what is on the screen has changed, and this near to the first, belongs to the first. */
 const SECOND_TAP_MS = 400;
 const SECOND_TAP_PX = 48;
 
-/** The press that changed the page, for as long as its second half may still come. */
+/** The press that changed it, for as long as its second half may still come. */
 let spent: { x: number; y: number; until: number } | null = null;
 /** Not on the page, so a press dealt with by it has no click anywhere. */
 const nowhere = document.createElement('i');
 
 /**
- * Call it when a new page stands. A finger that taps twice by habit left the
- * last page with the first tap, and the second lands on whatever this one has
- * in that place. If a key brought it up, there is no second tap to wait for.
+ * Call it when a new page stands or a panel's own button has closed it. A finger
+ * that taps twice by habit did that with the first tap, and the second lands on
+ * whatever is in that place now. After a key there is no second tap to wait for.
  */
 export const expectSecondTap = (): void => {
   const now = performance.now();

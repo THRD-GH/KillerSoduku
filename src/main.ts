@@ -360,6 +360,7 @@ class App implements AppContext {
     this.armBack();
     this.statsReturn = from;
     this.mount(buildStats(this, level, source));
+    expectSecondTap();
   }
 
   /**
@@ -524,6 +525,7 @@ class App implements AppContext {
     this.play = screen;
     this.finished = screen.finishedGame;
     this.root.append(screen.root);
+    expectSecondTap();
     if (this.finished !== null) return;
 
     // Make the next one while this one is being played.

@@ -1,5 +1,5 @@
 import { el } from '../kit/dom.ts';
-import { lastPress, takePress } from './pointer.ts';
+import { expectSecondTap, lastPress, takePress } from './pointer.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -219,6 +219,11 @@ export function openOverlay(
   }
   panel.tabIndex = -1;
   backdrop.append(panel);
+  // One of its own buttons has closed it. A second tap of that finger would press
+  // what was behind it. A tap beside the panel is not this: the next one is meant.
+  panel.addEventListener('click', () => {
+    if (!panel.isConnected) expectSecondTap();
+  });
   if (dismissable) {
     // No guard check here: a press that is not to count, because it belongs to
     // the gesture that opened this panel or comes before the panel can be read,
