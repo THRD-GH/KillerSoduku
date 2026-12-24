@@ -88,15 +88,16 @@ class App implements AppContext {
      * The copy that is shown again first takes in what was played in the other,
      * and two windows side by side tell each other as it is stored.
      */
+    const catchUp = (): void => {
+      this.play?.catchUp();
+      this.catchUpMenu();
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.play?.pause();
-      else {
-        this.play?.catchUp();
-        this.refreshShownMenu();
-      }
+      else catchUp();
     });
-    window.addEventListener('pageshow', () => this.play?.catchUp());
-    window.addEventListener('storage', () => this.play?.catchUp());
+    window.addEventListener('pageshow', catchUp);
+    window.addEventListener('storage', catchUp);
 
     // A shared link names a puzzle outright; honour it instead of the menu.
     const linked = linkedPuzzle();
@@ -305,14 +306,18 @@ class App implements AppContext {
   }
 
   /**
-   * The main page is shown again. If another copy was played in the meantime it
-   * is drawn again, unless a panel is open over it; if not it is left alone, and
-   * so is the button that has the keyboard.
+   * A main page left open shows what is stored now, or it would go on offering
+   * to resume a puzzle that was solved in another copy. It is only drawn again if
+   * something on it changed, and never under an open panel, which the one for a
+   * puzzle being made is as well. A scrolled page stays where it was.
    */
-  private refreshShownMenu(): void {
+  private catchUpMenu(): void {
     if (!this.onMenu || overlaysOpen() > 0) return;
     const page = buildMenu(this);
-    if (page.outerHTML !== this.root.firstElementChild?.outerHTML) this.mount(page);
+    if (page.outerHTML === this.root.firstElementChild?.outerHTML) return;
+    const { scrollX, scrollY } = window;
+    this.mount(page);
+    window.scrollTo(scrollX, scrollY);
   }
 
   private mount(node: HTMLElement): void {
