@@ -79,6 +79,11 @@ export function openOverlay(
   build: (close: () => void) => HTMLElement,
   opts: {
     dismissable?: boolean;
+    /**
+     * Not to be closed unread: for its first moment on screen a tap beside it
+     * and Escape do nothing. Its buttons answer at once all the same.
+     */
+    readFirst?: boolean;
     overlayClass?: string;
     /** Run once this panel has gone, however it went. */
     onClosed?: () => void;
@@ -99,6 +104,7 @@ export function openOverlay(
   const origin = lastPress();
   let guarded = true;
   let pressedHere = false;
+  const tooSoon = (): boolean => guarded && opts.readFirst === true;
 
   const belongsToOpeningGesture = (e: PointerEvent): boolean => {
     if (origin === null) return false;
@@ -184,7 +190,7 @@ export function openOverlay(
 
   const onKey = (e: KeyboardEvent): void => {
     if (e.key === 'Tab' && stack[stack.length - 1] === entry) keepTabInside(e);
-    if (e.key !== 'Escape' || !dismissable) return;
+    if (e.key !== 'Escape' || !dismissable || tooSoon()) return;
     /*
      * Only the panel on top answers, and it answers alone. Every open panel has
      * one of these listeners on the document itself, and on one node they all
@@ -207,11 +213,11 @@ export function openOverlay(
   panel.tabIndex = -1;
   backdrop.append(panel);
   if (dismissable) {
-    // No guard check here: a press belonging to the gesture that opened this
-    // panel never gets this far, and anything that does is a deliberate tap
-    // outside it — which means what it means, however soon it came.
+    // A press belonging to the gesture that opened this panel never gets this
+    // far, and anything that does is a deliberate tap outside it. It means what
+    // it means, however soon it came, unless the panel asks to be read first.
     backdrop.addEventListener('pointerdown', (e) => {
-      if (e.target !== backdrop) return;
+      if (e.target !== backdrop || tooSoon()) return;
       // The finger is still down. Its click comes once the panel is gone, and
       // would press whatever lies there on the page behind.
       takePress(backdrop);

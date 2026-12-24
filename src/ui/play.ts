@@ -941,6 +941,7 @@ export class PlayScreen {
       // it hides the one thing you want to see.
     }, {
       overlayClass: 'bottom-sheet undimmed',
+      readFirst: true,
       // Whichever way it went — a button, the backdrop, the back gesture — the
       // reading is over. A puzzle started from here takes the lock back.
       onClosed: () => {
