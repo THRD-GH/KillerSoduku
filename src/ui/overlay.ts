@@ -80,8 +80,8 @@ export function openOverlay(
   opts: {
     dismissable?: boolean;
     /**
-     * Not to be closed or pressed unread: for its first moment on screen nothing
-     * on this panel or beside it answers, and Escape does nothing either.
+     * Not to be closed unread: for its first moment on screen a tap beside it
+     * and Escape do nothing. Its buttons answer at once all the same.
      */
     readFirst?: boolean;
     overlayClass?: string;
@@ -127,7 +127,8 @@ export function openOverlay(
       // the panel, and all three belong to the gesture, not to the panel.
       pressedHere = true;
       if (!guarded) return;
-      if (!opts.readFirst && !belongsToOpeningGesture(e)) return;
+      const tooSoon = opts.readFirst === true && e.target === backdrop;
+      if (!tooSoon && !belongsToOpeningGesture(e)) return;
       e.preventDefault();
       // Immediate: a press that lands on the backdrop has the backdrop's own
       // dismissal listener waiting on the very same node, which plain
