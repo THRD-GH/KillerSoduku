@@ -117,6 +117,41 @@ window.addEventListener(
   early,
 );
 
+/** A second tap this soon after the page has changed, and this near to the first, belongs to the first. */
+const SECOND_TAP_MS = 400;
+const SECOND_TAP_PX = 48;
+
+/** The press that changed the page, for as long as its second half may still come. */
+let spent: { x: number; y: number; until: number } | null = null;
+/** Not on the page, so a press dealt with by it has no click anywhere. */
+const nowhere = document.createElement('i');
+
+/**
+ * Call it when a new page stands. A finger that taps twice by habit left the
+ * last page with the first tap, and the second lands on whatever this one has
+ * in that place. If a key brought it up, there is no second tap to wait for.
+ */
+export const expectSecondTap = (): void => {
+  const now = performance.now();
+  spent =
+    lastDown !== null && now - lastPointer < CLICK_AFTER_POINTER_MS
+      ? { x: lastDown.x, y: lastDown.y, until: now + SECOND_TAP_MS }
+      : null;
+};
+
+// Registered after the listener above, which clears `dealtWith`. The time is
+// when the finger went down: a slow phone delivers it only once the page stands.
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (spent === null || e.timeStamp > spent.until) return;
+    if (Math.hypot(e.clientX - spent.x, e.clientY - spent.y) > SECOND_TAP_PX) return;
+    e.stopImmediatePropagation();
+    dealtWith = nowhere;
+  },
+  early,
+);
+
 /** A finger's or a mouse's click. A key and a screen reader send 0 for `detail`. */
 const fromPointer = (e: MouseEvent): boolean =>
   e.detail !== 0 && performance.now() - lastPointer < CLICK_AFTER_POINTER_MS;

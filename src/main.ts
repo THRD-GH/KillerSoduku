@@ -39,6 +39,7 @@ import { buildStats } from './ui/stats.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
+import { expectSecondTap } from './ui/pointer.ts';
 import { applyBackground } from './ui/backgrounds.ts';
 import { clearGamesLink, gamesInLink, leaveForNewHome, unpackGames } from './game/transfer.ts';
 
@@ -338,10 +339,14 @@ class App implements AppContext {
     // board, and the page is built from both.
     this.takeDown();
     this.ticket += 1;
+    const cameHere = !this.onMenu;
     this.onMenu = true;
     this.statsReturn = null;
     this.mount(buildMenu(this));
     this.syncGuard();
+    // Not when it is only drawn again, under a setting that was changed: two
+    // quick taps there are two.
+    if (cameHere) expectSecondTap();
   }
 
   goStats(level: Level, source: Source = 'classic'): void {
