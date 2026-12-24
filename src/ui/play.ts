@@ -5,6 +5,7 @@ import { BELTS, LEVEL_NAMES } from '../core/generator.ts';
 import { Game } from '../game/state.ts';
 import {
   MAX_SAVES,
+  changeHistory,
   clearSaveFor,
   discardGame,
   loadSaveFor,
@@ -15,7 +16,7 @@ import {
   saveClock,
   saveGame,
   levelStats,
-  saveHistory,
+  loadHistory,
   saveSettings,
 } from '../game/storage.ts';
 import type { SavedGame } from '../game/storage.ts';
@@ -886,16 +887,11 @@ export class PlayScreen {
     const ms = this.game.elapsedMs;
     // Taken before the run is recorded: it is being judged against the form it
     // arrived with, not against a figure it has just moved.
+    this.ctx.history = loadHistory();
     const average = this.poolAverageMs();
-    this.ctx.history = markFinished(
-      this.ctx.history,
-      this.game.id,
-      ms,
-      this.game.hints,
-      this.game.checks,
-      Date.now(),
+    this.ctx.history = changeHistory((history) =>
+      markFinished(history, this.game.id, ms, this.game.hints, this.game.checks, Date.now()),
     );
-    saveHistory(this.ctx.history);
     clearSaveFor(this.game.id);
     this.render();
 
@@ -1096,8 +1092,7 @@ export class PlayScreen {
   private keep(): void {
     if (this.kept) return;
     this.kept = true;
-    this.ctx.history = markStarted(this.ctx.history, this.game.id);
-    saveHistory(this.ctx.history);
+    this.ctx.history = changeHistory((history) => markStarted(history, this.game.id));
   }
 
   private scheduleSave(): void {
@@ -1147,8 +1142,7 @@ export class PlayScreen {
     // Not written, the stored game is still the one seen before.
     this.storedAt = savedAt ?? this.storedAt;
     if (gone.length === 0) return;
-    for (const id of gone) this.ctx.history = discardGame(this.ctx.history, id);
-    saveHistory(this.ctx.history);
+    this.ctx.history = changeHistory((history) => gone.reduce(discardGame, history));
     toast(
       `Only ${MAX_SAVES} unfinished games are kept. The oldest` +
         (gone.length === 1 ? `, ${displayPuzzleId(gone[0])}, was removed.` : ` ${gone.length} were removed.`),

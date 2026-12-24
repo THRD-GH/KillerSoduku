@@ -1,6 +1,6 @@
 import { LEVEL_NAMES } from '../core/generator.ts';
 import { displayPuzzleId, sourceLabel } from '../core/types.ts';
-import { allSaves, discardGame, saveHistory } from '../game/storage.ts';
+import { allSaves, changeHistory, discardGame } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
@@ -59,8 +59,7 @@ export function openUnfinishedPicker(ctx: AppContext): void {
           confirmDialog(
             `Reset ${displayPuzzleId(id)}? Its progress will be discarded and the puzzle will return to the unplayed pool.`,
             () => {
-              ctx.history = discardGame(ctx.history, id);
-              saveHistory(ctx.history);
+              ctx.history = changeHistory((history) => discardGame(history, id));
               // The page behind counts both the games and what is left to play.
               ctx.refreshMenu();
               draw();

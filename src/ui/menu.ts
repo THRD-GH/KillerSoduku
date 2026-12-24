@@ -1,7 +1,7 @@
 import { BELTS, LEVELS } from '../core/generator.ts';
 import type { Level, Source } from '../core/types.ts';
 import { SOURCES, displayPuzzleId, sourceLabel } from '../core/types.ts';
-import { allSaves, levelStats, unplayedNumbers } from '../game/storage.ts';
+import { allSaves, levelStats, loadHistory, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
@@ -18,6 +18,9 @@ import { openUnfinishedPicker } from './unfinished-picker.ts';
  * random unplayed puzzle from that pool; a hold picks a number.
  */
 export function buildMenu(ctx: AppContext): HTMLElement {
+  // Afresh, here and in the picker: another open copy may have added to it.
+  ctx.history = loadHistory();
+
   // 'menu' marks the one screen that spreads into two columns in landscape.
   const screen = el('div', { class: 'screen menu' });
 
@@ -190,6 +193,7 @@ const RANGE_SIZE = 200;
  */
 export function openPicker(ctx: AppContext, level: Level, source: Source): void {
   const size = poolSize(ctx, level, source);
+  ctx.history = loadHistory();
   const available = new Set(unplayedNumbers(ctx.history, level, source, size));
 
   openOverlay((close) => {

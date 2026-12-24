@@ -4,11 +4,12 @@ import type { Level, PuzzleId, Source } from '../core/types.ts';
 import { SOURCES, displayPuzzleId, formatPuzzleId, sourceLabel } from '../core/types.ts';
 import {
   allSaves,
+  changeHistory,
   discardGame,
   levelStats,
+  loadHistory,
   releasePuzzle,
   resetLevel,
-  saveHistory,
   totalStats,
 } from '../game/storage.ts';
 import { clear, el, formatDate, formatTime, many, timeAgo } from '../kit/dom.ts';
@@ -157,14 +158,12 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
 
   /** Throw an unfinished game away. */
   const forget = (id: PuzzleId): void => {
-    ctx.history = discardGame(ctx.history, id);
-    saveHistory(ctx.history);
+    ctx.history = changeHistory((history) => discardGame(history, id));
   };
 
   /** Make a puzzle that has been played one to play again. Its time stays. */
   const putBack = (id: PuzzleId): void => {
-    ctx.history = releasePuzzle(ctx.history, id);
-    saveHistory(ctx.history);
+    ctx.history = changeHistory((history) => releasePuzzle(history, id));
     draw();
     toast(`${displayPuzzleId(id)} is back in the pool`);
   };
@@ -173,6 +172,8 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     source === 'classic' ? (ctx.packCounts?.[level] ?? 0) : ctx.newPoolSize;
 
   const draw = (): void => {
+    // Afresh: another open copy of the game may have added to it.
+    ctx.history = loadHistory();
     drawTotals();
 
     const parked = new Set(allSaves().map((game) => formatPuzzleId(game.id)));
@@ -269,8 +270,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
       `Clear the results for ${LEVEL_NAMES[level]} · ${sourceLabel(source)}? ` +
         'The solved puzzles go back into the pool. Unfinished games stay.',
       () => {
-        ctx.history = resetLevel(ctx.history, level, source, poolSize());
-        saveHistory(ctx.history);
+        ctx.history = changeHistory((history) => resetLevel(history, level, source, poolSize()));
         draw();
         toast('Reset');
       },

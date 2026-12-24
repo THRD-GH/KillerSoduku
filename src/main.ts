@@ -90,7 +90,10 @@ class App implements AppContext {
      */
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.play?.pause();
-      else this.play?.catchUp();
+      else {
+        this.play?.catchUp();
+        this.refreshShownMenu();
+      }
     });
     window.addEventListener('pageshow', () => this.play?.catchUp());
     window.addEventListener('storage', () => this.play?.catchUp());
@@ -301,6 +304,17 @@ class App implements AppContext {
     this.play = null;
   }
 
+  /**
+   * The main page is shown again. If another copy was played in the meantime it
+   * is drawn again, unless a panel is open over it; if not it is left alone, and
+   * so is the button that has the keyboard.
+   */
+  private refreshShownMenu(): void {
+    if (!this.onMenu || overlaysOpen() > 0) return;
+    const page = buildMenu(this);
+    if (page.outerHTML !== this.root.firstElementChild?.outerHTML) this.mount(page);
+  }
+
   private mount(node: HTMLElement): void {
     this.takeDown();
     clear(this.root);
@@ -380,6 +394,8 @@ class App implements AppContext {
   private nextNumber(level: Level, source: Source, not?: number): number | null {
     const key = `${level} ${source}`;
     const size = this.poolSize(level, source);
+    // Afresh: a puzzle played in another open copy is not dealt here as well.
+    this.history = loadHistory();
     const held = this.upNext.get(key);
     if (
       held !== undefined &&

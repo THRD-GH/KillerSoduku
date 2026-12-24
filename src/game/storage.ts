@@ -285,9 +285,17 @@ export const loadHistory = (): History => {
   if (renamed) write(KEY.history, out);
   return out;
 };
-export const saveHistory = (h: History): void => {
-  write(KEY.history, h);
-};
+
+/**
+ * The one way the list of puzzles is changed: read it, change it, write it, and
+ * go on with what comes back. A copy held in memory must never be written, or
+ * whatever another open copy of the game has recorded since would be lost.
+ */
+export function changeHistory(change: (history: History) => History): History {
+  const history = change(loadHistory());
+  write(KEY.history, history);
+  return history;
+}
 
 /**
  * Games are saved one key per puzzle, so every unfinished game keeps its own
