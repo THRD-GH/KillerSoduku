@@ -538,6 +538,11 @@ export class PlayScreen {
   }
 
   private doCheck(): void {
+    // On the finished board there is nothing left to check, or to count.
+    if (this.game.completed) {
+      toast('Solved');
+      return;
+    }
     const wrong = this.game.check();
     this.render();
     this.scheduleSave();
@@ -1032,7 +1037,7 @@ export class PlayScreen {
   private openInsights(ms: number, average: number | null): void {
     openOverlay((close) => {
       const { level, source } = this.game.id;
-      const trace = this.game.solveTrace();
+      const { trace, open } = this.game.solveTrace();
       const total = trace.reduce((n, t) => n + t.count, 0);
       const hardest = trace[0]?.difficulty;
 
@@ -1075,8 +1080,11 @@ export class PlayScreen {
             gap === null ? 'no average yet' : gap > 0 ? 'faster' : 'slower',
           ),
         ),
-        el('p', { class: 'section-label' }, `What it took: ${many(total, 'deduction')}`),
+        el('p', { class: 'section-label' }, `What it took: ${open > 0 ? 'more than ' : ''}${many(total, 'deduction')}`),
         list,
+        open > 0
+          ? el('p', { class: 'summary' }, `These techniques leave ${many(open, 'cell')} open. The rest takes trying a digit and seeing where it leads.`)
+          : null,
         el(
           'p',
           { class: 'summary' },
@@ -1094,6 +1102,8 @@ export class PlayScreen {
   }
 
   private scheduleSave(): void {
+    // A finished board is only being looked at. Its puzzle may be back in the pool.
+    if (this.game.completed) return;
     this.keep();
     if (this.saveTimer !== undefined) return;
     this.saveTimer = window.setTimeout(() => {

@@ -406,9 +406,10 @@ export class Game {
    * puzzle itself rather than the route the player happened to take — which is
    * what makes it worth showing once the puzzle is done.
    *
-   * Ordered hardest first. Empty if the stack cannot finish it unaided.
+   * Ordered hardest first. `open` is how many cells are left where the techniques
+   * do not finish it.
    */
-  solveTrace(): { technique: string; difficulty: number; count: number }[] {
+  solveTrace(): { trace: { technique: string; difficulty: number; count: number }[]; open: number } {
     const candidates = new Uint16Array(CELLS).fill(0b111111111);
     const cons = buildConstraints(this.puzzle.cages);
     const seen = new Map<string, { technique: string; difficulty: number; count: number }>();
@@ -422,7 +423,10 @@ export class Game {
       else seen.set(step.technique, { technique: step.technique, difficulty: step.difficulty, count: 1 });
     }
 
-    return [...seen.values()].sort((a, b) => b.difficulty - a.difficulty || b.count - a.count);
+    return {
+      trace: [...seen.values()].sort((a, b) => b.difficulty - a.difficulty || b.count - a.count),
+      open: candidates.filter((mask) => popcount(mask) !== 1).length,
+    };
   }
 
   /**
