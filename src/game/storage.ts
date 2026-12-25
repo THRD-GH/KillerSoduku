@@ -322,18 +322,6 @@ export function loadSaveFor(id: PuzzleId): SavedGame | null {
   return saved === null ? null : migrate(saved);
 }
 
-/** The most recently played game, for the menu's Resume button. */
-export function latestSave(): SavedGame | null {
-  migrateSaveSlot();
-  let best: SavedGame | null = null;
-  for (const key of saveKeys()) {
-    const saved = read<SavedGame | null>(key, null);
-    if (saved === null) continue;
-    if (best === null || (saved.savedAt ?? 0) > (best.savedAt ?? 0)) best = migrate(saved);
-  }
-  return best;
-}
-
 /**
  * Keep a game. `savedAt` is when it was written, or null if it could not be.
  * Once there are more than we keep the oldest go, and the ids of those that

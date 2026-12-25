@@ -22,7 +22,3 @@ export function shuffle<T>(arr: T[], rnd: () => number): T[] {
 export function pick<T>(arr: T[], rnd: () => number): T {
   return arr[Math.floor(rnd() * arr.length)];
 }
-
-export function randomSeed(): number {
-  return (Math.random() * 0xffffffff) >>> 0;
-}

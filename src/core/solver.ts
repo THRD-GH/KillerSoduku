@@ -129,13 +129,3 @@ export function classify(cons: Constraints, nodeLimit = 30000): Classification {
     used: trace.used,
   };
 }
-
-/** Candidate masks after propagation only — used for Lazy Mode and hints. */
-export function propagatedCandidates(
-  input: Cage[] | Constraints,
-  start?: Candidates,
-): Candidates | null {
-  const cons = Array.isArray(input) ? buildConstraints(input) : input;
-  const cand = start ? Uint16Array.from(start) : initialCandidates();
-  return propagate(cand, cons, MAX_DIFFICULTY) ? cand : null;
-}

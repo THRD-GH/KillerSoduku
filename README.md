@@ -1,14 +1,15 @@
 # Killer Sudoku
 
-A web killer sudoku with a compact touch-first control scheme, a six-star
-level ladder and numbered-puzzle history.
+A web killer sudoku with a compact touch-first control scheme, six belts
+from white to black and numbered-puzzle history.
 
-Vite + TypeScript, no runtime dependencies. `npm run dev`, `npm run build`.
+Vite + TypeScript, no runtime dependencies. `npm run dev`, `npm run build`,
+`npm test`.
 
 ## Installing
 
 It is a PWA: installable from the browser, and it runs offline. The service
-worker precaches the app shell (~100 kB) and caches each level's Classic puzzle
+worker precaches the app shell (about 210 kB) and caches each level's Classic puzzle
 pack the first time you open that level, so the 1.2 MB of packs is not part of
 the install. New puzzles are generated locally and work offline from the start.
 
@@ -16,10 +17,11 @@ the install. New puzzles are generated locally and work offline from the start.
 precache list always matches the hashed filenames. `npm run icons` redraws the
 app icons.
 
-The service worker builder and the build stamp come from
+What the DanDoku games share comes from
 [dandoku-kit](https://github.com/THRD-GH/dandoku-kit): the files under
-`tools/kit/` are that kit's, pinned by `kit.lock.json`, and are changed in the
-kit and taken with `node tools/kit/kit.ts take <version>` — never edited here.
+`tools/kit/` and `src/kit/` are that kit's, pinned by `kit.lock.json`, and are
+changed in the kit and taken with `node tools/kit/kit.ts take <version>`, never
+edited here.
 The build stops if one differs from its release.
 
 ## Rules
@@ -38,33 +40,38 @@ display as pencil marks. That single idea explains the whole keypad.
 | Tap cell | Select it |
 | Tap keypad digit | Toggle that digit in the cell |
 | Hold or double-tap keypad digit | Make it the answer, and take that digit out of the candidates in its row, column, box and cage |
-| Hold or double-tap CLEAR | Empty the cell |
+| Hold CLEAR | Empty the cell |
 | Hold a cell | Pause, as the Pause button does. Hold the pause screen, or press Escape, to continue |
 
-Keyboard: arrows move, `1` to `9` toggle, `Backspace` clears,
-`Z` undo, `H` hint, `C` check, `S` calculator, `Esc` pause.
+Keyboard: arrows move, `1` to `9` toggle, `Shift` and a digit makes it the
+answer, `Backspace` clears, `Z` undo, `Shift+Z` or `Y` redo, `H` hint, `C` check,
+`S` calculator, `Esc` pause. Where Settings asks for a hold on Hint or Check,
+it is `Shift` with the letter.
 
-**Buttons** — Check (flag wrong entries), Hint (fill one correct digit, fixing a
-mistake first if there is one), Sum (combination calculator), Restart, New, Undo
-and the undo/redo arrows. Undo winds back as far as the empty grid; redo goes
+**Buttons** — Check (flag wrong entries), Hint, Sum (combination calculator),
+Restart, New and the undo/redo arrows. Undo winds back as far as the empty grid; redo goes
 forward until a new move abandons it. The tally totals cage sums for
 innie/outie arithmetic: tap to count the selected cage, tap a counted cage
 again to take it back off, hold to clear the lot; each cage counts once, and
 counted cages are tinted on the grid. The white box
 is the clock; tap to hide it, it keeps running.
 
-Hint names the technique that cracks the position, says why it works and
-highlights the cells, and only fills the digit in if you ask it to. Check
+Hint takes the shortest way to a cell the board settles, names its digit and
+explains the first step, which can always be seen on the board as it is. It only
+fills the digit in if you ask it to. The engine is the kit's (`src/kit/hint.ts`),
+and the cages are its rules (`src/core/cage-rules.ts`). Where the techniques
+settle nothing, it says so and gives the digit. With a wrong entry on the board
+it says that instead. Check
 offers to rewind: winding the board back to the last position where nothing was
 wrong, so a run built on a bad digit does not have to be unpicked by hand. Redo
 puts it back. The in-game menu also has Fill all candidates, Rewind and Share
 this puzzle (a link that opens the same grid anywhere).
 
-Solving a puzzle names the hardest technique it actually needed, and how many
-deductions it took — the solver works that out for every hint, so the level
-number can be checked against what the grid really asked of you. Stats opens on
+Insights, on the panel of a solved puzzle, lists every technique the grid needs
+and how often, the hardest first, so the belt can be checked against what the
+grid really asked of you. Stats opens on
 running totals: solved, average, best, day streak, hints and checks, and where
-the solving has happened across the six levels.
+the solving has happened across the six belts.
 
 The bar on the main page holds night mode, stats, help and settings. Night mode
 swaps Day with whichever dark theme was last in use.
@@ -101,7 +108,8 @@ Every level offers two pools, with separate history and separate numbering:
   `3-10`. Requires importing the packs (below).
 - **New** — generated on demand and seeded from `(level, number)`, numbered
   `3-N10`. Same seed, same grid, on every device, forever — but the supply is
-  unlimited and nothing has to ship with the app. 500 per level.
+  unlimited and nothing has to ship with the app. 500 per belt, or up to 5,000
+  if Settings says so.
 
 Played puzzles drop out of their pool until put back from Stats. Stats shows
 the running totals, the unfinished games and the per-level history all at once;
@@ -182,8 +190,9 @@ measured runs lost every 9-cell cage and most 6s and 7s. The cost of the
 relative measure is a lighter share of 4-cell cages (~7% against their 12%),
 which is the better trade for grids that span the full range.
 
-Generation runs in a worker behind a spinner and results are cached; every level
-builds in well under a second.
+Generation runs in a worker behind a spinner and results are cached. The lower
+belts take a second or two, the higher ones up to half a minute, so the next
+puzzle is made while this one is being played.
 
 ### Difficulty
 
@@ -195,15 +204,18 @@ rated by how far up the stack it had to go:
 | --- | --- |
 | 1 | naked singles, hidden singles, no repeat within a cage |
 | 2 | cage combinations |
-| 3 | locked candidates (pointing/claiming), cage arc consistency |
+| 3 | locked candidates (pointing/claiming), cage arc consistency, cages sharing a unit |
 | 4 | naked subsets, hidden subsets |
 | 5 | cage locking, innies/outies of a unit |
-| 6 | innies/outies across a band or stack |
+| 6 | innies/outies across several units, a cage across a unit's edge |
 | 7 | X-wing |
 
-Levels 1–4 are cut on that hardest-technique figure; levels 5 and 6 are puzzles
-where the named technique stack runs out, split by how much enhanced logical
-deduction remains.
+New puzzles are graded on how much work they are together with the hardest step
+they force (`BELT_GRADING` in `src/core/generator.ts`): White, Yellow and Green
+stay with difficulty 1 to 3 at three lengths, and Blue, Brown and Black need the
+45 rule across several units. Classic puzzles keep the level they came with. The
+techniques finish nearly all of them; on a few Brown and Black ones they stop
+before the end.
 
 An earlier version rated puzzles purely on 45-rule usage. That was wrong — it
 fixated on one technique, and with no given digits nearly every killer grid
@@ -217,6 +229,8 @@ of these lower. It is a consistent ladder, not an absolute one.
 ## Tools
 
 ```bash
+node tools/hint-test.ts [n]      # solve n puzzles per belt with hints alone
+node tools/state-test.ts         # what is stored, dealt, thrown away and restored
 node tools/calibrate.ts [n]      # generate n puzzles per level and verify them
 node tools/calibrate.ts spread   # what techniques the merge ladder demands
 node tools/import-packs.ts <dir> # build public/packs/ from the .nks files

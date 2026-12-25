@@ -1,4 +1,4 @@
-/** Difficulty is a 1..6 star level, as in the Classic ladder. */
+/** The six belts, white to black. */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface Cage {

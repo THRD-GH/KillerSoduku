@@ -1,6 +1,5 @@
 /** Static geometry of a 9x9 sudoku grid. Everything here is precomputed once. */
 
-export const SIZE = 9;
 export const CELLS = 81;
 export const ALL_DIGITS = 0b111111111; // bit 0 => digit 1 ... bit 8 => digit 9
 
