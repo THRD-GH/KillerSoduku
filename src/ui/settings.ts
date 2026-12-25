@@ -1,6 +1,7 @@
 import { NEW_POOL_SIZES, exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import type { KeypadSide, Settings, Theme } from '../game/storage.ts';
 import { clear, el, many } from '../kit/dom.ts';
+import { openBackup, saveFile } from '../kit/stored.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from './backgrounds.ts';
 import type { AppContext } from './app-context.ts';
@@ -322,11 +323,7 @@ export function openSettings(ctx: AppContext): void {
      */
     const save = el('button', { class: 'btn' }, 'Export data');
     save.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = el('a', { href: url, download: `killer-sudoku-backup.json` });
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile('killer-sudoku-backup.json', exportBackup());
       toast('Backup downloaded');
     });
 
@@ -336,25 +333,16 @@ export function openSettings(ctx: AppContext): void {
       const chosen = file.files?.[0];
       file.value = '';
       if (!chosen) return;
-      void chosen
-        .text()
-        .then((text) => {
-          let data: unknown;
-          try {
-            data = JSON.parse(text);
-          } catch {
-            throw new Error('That is not a Killer Sudoku backup');
-          }
-          const counts = importBackup(data);
+      openBackup(chosen, 'killer-sudoku', 'Killer Sudoku', importBackup).then(
+        ({ history, saves, damaged }) => {
           close();
           ctx.reload();
-          toast(`Restored ${many(counts.history, 'puzzle')} and ${many(counts.saves, 'game')}`);
-        })
-        .catch((err: unknown) => {
-          // Our own sentences are for the player; the browser's are not.
-          const ours = err instanceof Error && !(err instanceof DOMException);
-          toast(ours ? err.message : 'Could not read that file');
-        });
+          const restored = `Restored ${many(history, 'puzzle')} and ${many(saves, 'game')}.`;
+          if (damaged === 0) toast(restored);
+          else toast(`${restored} ${many(damaged, 'damaged game')} left out.`, 5000);
+        },
+        (error: Error) => toast(error.message, 5000),
+      );
     });
 
     const load = el('button', { class: 'btn' }, 'Import data');

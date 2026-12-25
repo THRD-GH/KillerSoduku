@@ -1,4 +1,6 @@
 import type { Level, Puzzle, PuzzleId, Source } from '../core/types.ts';
+import { dayNumber, daysWith } from '../kit/days.ts';
+import { read, write } from '../kit/stored.ts';
 import { GENERATOR_VERSION } from '../core/generator.ts';
 import { formatPuzzleId } from '../core/types.ts';
 
@@ -138,26 +140,6 @@ export interface SavedGame {
   future?: number[][];
   /** When it was last written, so the newest can be resumed and the oldest dropped. */
   savedAt?: number;
-}
-
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-/** False if it could not be kept. */
-function write(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    // Private browsing or a full quota — the game still plays, it just forgets.
-    return false;
-  }
 }
 
 /**
@@ -465,59 +447,24 @@ export interface TotalStats {
   best: { id: string; ms: number } | null;
   hints: number;
   checks: number;
-  /** Days in a row, up to today, with at least one puzzle finished. */
-  streak: number;
   /** Puzzles finished per level, indexed 1-6. */
   byLevel: number[];
 }
 
-/** The day a timestamp falls on, in the reader's own time zone. */
-const dayNumber = (ms: number): number => {
-  const d = new Date(ms);
-  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
-};
+/** Every time a history still knows of a puzzle being solved. */
+const solvedTimes = (history: History): number[] =>
+  Object.values(history).flatMap((rec) => (rec?.finished && rec.bestAt !== undefined ? [rec.bestAt] : []));
 
-/** Only day numbers: a backup is a file anyone can edit. */
-const daysFrom = (sent: unknown): number[] =>
-  Array.isArray(sent) ? sent.filter((day): day is number => Number.isInteger(day)) : [];
-
-/** The days a history can still tell of: the one on which each best time was set. */
-const daysIn = (history: History): number[] =>
-  Object.values(history).flatMap((rec) =>
-    rec?.finished && rec.bestAt !== undefined ? [dayNumber(rec.bestAt)] : [],
-  );
-
-const keepDays = (days: number[]): number[] => {
-  const kept = [...new Set(days)].sort((a, b) => a - b);
-  write(KEY.days, kept);
-  return kept;
-};
-
-/**
- * Every day on which a puzzle was solved. A list of its own, because the history
- * has one date for each puzzle, that of its best time: a better time moved the
- * date and left a hole in the streak, and a slower one was not a day at all.
- * Whatever dates the history has are taken in: all of them the first time, and
- * later one that an older version of the game, still open somewhere, has set.
- */
-export function loadDays(): number[] {
-  const stored = daysFrom(read<unknown>(KEY.days, null));
-  const missing = daysIn(loadHistory()).filter((day) => !stored.includes(day));
-  return missing.length === 0 ? stored : keepDays([...stored, ...missing]);
-}
-
-/** Call it before the finish goes into the history, which may move an earlier date. */
-export function rememberDay(now: number): void {
-  const days = loadDays();
-  const today = dayNumber(now);
-  if (!days.includes(today)) keepDays([...days, today]);
-}
+/** The days on which a puzzle was solved. See kit/days.ts. */
+export const { loadDays, rememberDay, streak, replaceDays, addDays } = daysWith(KEY.days, () =>
+  solvedTimes(loadHistory()),
+);
 
 /**
  * Everything played, across every level and both pools. The per-pool figures
  * are already on the screen; this answers "how am I doing overall".
  */
-export function totalStats(history: History, solvedOn: number[], now = Date.now()): TotalStats {
+export function totalStats(history: History): TotalStats {
   const out: TotalStats = {
     played: 0,
     finished: 0,
@@ -525,13 +472,11 @@ export function totalStats(history: History, solvedOn: number[], now = Date.now(
     best: null,
     hints: 0,
     checks: 0,
-    streak: 0,
     byLevel: new Array<number>(7).fill(0),
   };
 
   let timed = 0;
   let total = 0;
-  const days = new Set(solvedOn);
 
   for (const [key, rec] of Object.entries(history)) {
     out.played++;
@@ -548,15 +493,6 @@ export function totalStats(history: History, solvedOn: number[], now = Date.now(
   }
 
   out.averageMs = timed > 0 ? Math.round(total / timed) : null;
-
-  // Counted back from today, or from yesterday when today has not been played
-  // yet — an evening habit should not read as broken all morning.
-  const today = dayNumber(now);
-  let day = days.has(today) ? today : today - 1;
-  while (days.has(day)) {
-    out.streak++;
-    day--;
-  }
   return out;
 }
 
@@ -599,7 +535,7 @@ export function exportBackup(): Backup {
  * `typeof null` is 'object': a history of null would pass the shape test, be
  * written, and then throw on every startup that reads it.
  */
-function asBackup(raw: unknown): Partial<Backup> {
+function asBackup(raw: unknown): Partial<Backup> & { history: History; saves: SavedGame[]; damaged: number } {
   const data = raw as Partial<Backup> | null;
   if (
     !data ||
@@ -607,15 +543,32 @@ function asBackup(raw: unknown): Partial<Backup> {
     typeof data.history !== 'object' ||
     data.history === null
   ) {
-    throw new Error('That is not a Killer Sudoku backup');
+    throw new Error('That is not a Killer Sudoku backup.');
   }
-  const saves = Array.isArray(data.saves) ? data.saves : [];
-  for (const game of saves) {
-    if (!game?.id || !Array.isArray(game.values) || game.values.length !== 81) {
-      throw new Error('That backup is damaged');
-    }
-  }
-  return data;
+  const history = Object.fromEntries(
+    Object.entries(data.history).filter(([, record]) => record !== null && typeof record === 'object'),
+  );
+  // One damaged game must not keep the others out.
+  const sent = Array.isArray(data.saves) ? data.saves : [];
+  const saves = sent.filter(isWhole).map(migrate);
+  return { ...data, history, saves, damaged: sent.length - saves.length };
+}
+
+/** Whether a saved game has everything it takes to open it. */
+function isWhole(game: SavedGame | null): game is SavedGame {
+  const board = (cells: unknown): boolean =>
+    Array.isArray(cells) && cells.length === 81 && cells.every((cell) => Number.isInteger(cell));
+  return (
+    game !== null &&
+    typeof game === 'object' &&
+    [1, 2, 3, 4, 5, 6].includes(game.id?.level) &&
+    Number.isInteger(game.id.number) &&
+    board(game.values) &&
+    board(game.pencils) &&
+    board(game.puzzle?.solution) &&
+    Array.isArray(game.puzzle.cages) &&
+    board(game.puzzle.cages.flatMap((cage) => cage?.cells))
+  );
 }
 
 /**
@@ -624,19 +577,18 @@ function asBackup(raw: unknown): Partial<Backup> {
  * before anything is written, so a wrong file cannot leave storage
  * half-overwritten. Games arriving in a link go through `mergeBackup` instead.
  */
-export function importBackup(raw: unknown): { history: number; saves: number } {
+export function importBackup(raw: unknown): { history: number; saves: number; damaged: number } {
   const data = asBackup(raw);
-  const saves = (Array.isArray(data.saves) ? data.saves : []) as SavedGame[];
+  const { saves, damaged } = data;
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
   // Without a list in the file, the next look takes the dates from its history.
-  if (Array.isArray(data.days)) keepDays(daysFrom(data.days));
-  else localStorage.removeItem(KEY.days);
+  replaceDays(data.days);
   if (data.settings) write(KEY.settings, settingsFrom(data.settings));
   for (const game of saves) write(saveKeyFor(game.id), game);
 
-  return { history: Object.keys(data.history as History).length, saves: saves.length };
+  return { history: Object.keys(data.history).length, saves: saves.length, damaged };
 }
 
 /** Of two records for one puzzle, the one that is further on. */
@@ -664,19 +616,14 @@ function further(mine: PuzzleRecord, theirs: PuzzleRecord): PuzzleRecord {
  */
 export function mergeBackup(raw: unknown): { history: number; saves: number; settings: boolean } {
   const data = asBackup(raw);
-  const theirHistory = data.history as History;
-  const theirSaves = (Array.isArray(data.saves) ? data.saves : []) as SavedGame[];
+  const { history: theirHistory, saves: theirSaves } = data;
 
   // Both lists, before a better time from there takes the place of one here.
-  const here = loadDays();
-  const days = [...here, ...(Array.isArray(data.days) ? daysFrom(data.days) : daysIn(theirHistory))];
-  if (days.some((day) => !here.includes(day))) keepDays(days);
+  addDays(data.days ?? solvedTimes(theirHistory).map(dayNumber));
 
   const history = loadHistory();
   let improved = 0;
   for (const [id, sent] of Object.entries(theirHistory)) {
-    // A hand-made link can put anything under a key; only records merge.
-    if (!sent || typeof sent !== 'object') continue;
     const theirs = dropNoTime(sent);
     const mine = history[id];
     if (mine === undefined) {

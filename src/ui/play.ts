@@ -24,7 +24,7 @@ import type { SavedGame } from '../game/storage.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
-import { keepClear } from './keep-clear.ts';
+import { keepClear } from '../kit/keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { cellName, describeTechnique, explainStep } from './explain.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';

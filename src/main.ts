@@ -3,8 +3,10 @@ import './style.css';
 import './styles/responsive.css';
 import type { Level, PuzzleId, Source } from './core/types.ts';
 import { formatPuzzleId } from './core/types.ts';
-import { getPuzzle, prefetch } from './game/generate.ts';
+import { callOff, getPuzzle, prepare } from './game/generate.ts';
 import { packCounts } from './game/packs.ts';
+import { showTheme, start } from './kit/page.ts';
+import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { registerServiceWorker } from './kit/updates.ts';
 import { keepScreenAwake } from './kit/wakelock.ts';
 import { Game } from './game/state.ts';
@@ -22,7 +24,7 @@ import {
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
-import { clear, el, setThemeColour } from './kit/dom.ts';
+import { clear, el } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import {
@@ -237,8 +239,7 @@ class App implements AppContext {
   }
 
   private applyTheme(): void {
-    document.documentElement.dataset.theme = this.settings.theme;
-    setThemeColour(THEME_COLOUR[this.settings.theme]);
+    showTheme(this.settings.theme, THEME_COLOUR[this.settings.theme]);
   }
 
   /** Only worth holding while a puzzle is open and running. */
@@ -489,6 +490,7 @@ class App implements AppContext {
         onClosed: () => {
           if (mine !== this.ticket) return;
           this.ticket += 1;
+          callOff();
           this.play?.carryOn();
         },
       },
@@ -496,7 +498,7 @@ class App implements AppContext {
 
     void getPuzzle(id)
       .then((puzzle) => {
-        if (mine !== this.ticket) return;
+        if (puzzle === null || mine !== this.ticket) return;
         this.ticket += 1;
         close();
         this.startGame(new Game(id, puzzle));
@@ -531,7 +533,7 @@ class App implements AppContext {
     // Make the next one while this one is being played.
     const { level, number, source } = game.id;
     const next = this.nextNumber(level, source, number);
-    if (next !== null && next !== number) prefetch({ level, number: next, source });
+    if (next !== null && next !== number) prepare({ level, number: next, source });
 
     openFirstGameTutorial();
   }
@@ -560,13 +562,16 @@ const broughtLine = (counts: { history: number; saves: number }): string =>
  *
  * Then the app itself.
  */
-async function start(): Promise<void> {
+async function open(): Promise<void> {
   // True means the page is already being replaced with dandoku.com/killer/,
   // games packed into the link, and nothing further should start here.
   if (await leaveForNewHome()) return;
 
   const host = document.querySelector<HTMLElement>('#app');
   if (!host) return;
+
+  whenNotStored((words) => toast(words, 5000));
+  askToKeep();
 
   const carried = gamesInLink();
   if (carried !== null) {
@@ -579,9 +584,9 @@ async function start(): Promise<void> {
     }
   }
 
-  new App(host);
+  start(() => new App(host));
 
   registerServiceWorker({ later: 'btn', reload: 'btn primary' });
 }
 
-void start();
+void open();
