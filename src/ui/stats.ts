@@ -22,7 +22,7 @@ import type { AppContext } from './app-context.ts';
 /**
  * Personal history per level and pool. Pink rows are used up, green rows are
  * back in the pool. Tap a pink row to be asked about putting it back, or hold it
- * to do so at once.
+ * to do so at once. The row of an unfinished game opens it.
  */
 export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLElement {
   const screen = el('div', { class: 'screen' });
@@ -143,7 +143,10 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
       );
       drop.addEventListener('click', () =>
         confirmDialog(
-          `Reset ${displayPuzzleId(id)}? Any progress is discarded and it goes back into the pool as unplayed.`,
+          `Reset ${displayPuzzleId(id)}? ` +
+            (ctx.history[formatPuzzleId(id)]?.finished
+              ? 'Its progress goes. Your best time stays.'
+              : 'Its progress goes, and it is back in the pool as unplayed.'),
           () => {
             forget(id);
             draw();
@@ -231,10 +234,12 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
       const rec = ctx.history[formatPuzzleId(id)];
       if (!rec) continue;
       any = true;
+      // Under way, whether for the first time or once more.
+      const begun = parked.has(formatPuzzleId(id));
 
       const row = el(
         'button',
-        { class: `statrow ${rec.released ? 'released' : 'locked'}`, type: 'button' },
+        { class: `statrow ${rec.released && !begun ? 'released' : 'locked'}`, type: 'button' },
         el(
           'span',
           {},
@@ -251,14 +256,16 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
       /*
        * A tap or Enter asks, a hold does it at once. The tap is the browser's
        * own click, which comes last of all: asked as the finger lifts, the
-       * question would be on screen in time to have its button pressed.
+       * question would be on screen in time to have its button pressed. A game
+       * that is under way is opened by either: put back, it would be dealt half done.
        */
       row.addEventListener('click', () => {
-        if (rec.released) toast(`${displayPuzzleId(id)} is already back in the pool`);
-        else if (!rec.finished && parked.has(formatPuzzleId(id))) ctx.playPuzzle(id);
+        if (begun) ctx.playPuzzle(id);
+        else if (rec.released) toast(`${displayPuzzleId(id)} is already back in the pool`);
         else confirmDialog(`Put ${displayPuzzleId(id)} back in the pool?`, () => putBack(id), 'Put it back');
       });
-      if (!rec.released) bindTap(row, { onLong: () => putBack(id), doubleTap: false });
+      if (begun) bindTap(row, { onLong: () => ctx.playPuzzle(id), doubleTap: false });
+      else if (!rec.released) bindTap(row, { onLong: () => putBack(id), doubleTap: false });
       rows.append(row);
     }
 
@@ -288,8 +295,8 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     }
     confirmDialog(
       games.length === 1
-        ? 'Reset the unfinished game? Its progress is discarded and it goes back into its pool.'
-        : `Reset all ${games.length} unfinished games? Progress is discarded and they go back into their pools.`,
+        ? 'Reset the unfinished game? Its progress goes. A best time stays.'
+        : `Reset all ${games.length} unfinished games? Their progress goes. Your best times stay.`,
       () => {
         for (const { id } of games) forget(id);
         draw();

@@ -13,7 +13,6 @@ import { Game } from './game/state.ts';
 import {
   cachedIds,
   clearPuzzleLink,
-  isLocked,
   linkedPuzzle,
   loadHistory,
   loadSaveFor,
@@ -409,16 +408,9 @@ class App implements AppContext {
     // Afresh: a puzzle played in another open copy is not dealt here as well.
     this.history = loadHistory();
     const held = this.upNext.get(key);
-    if (
-      held !== undefined &&
-      held !== not &&
-      held <= size &&
-      !isLocked(this.history, { level, number: held, source })
-    ) {
-      return held;
-    }
-
     const pool = unplayedNumbers(this.history, level, source, size);
+    if (held !== undefined && held !== not && pool.includes(held)) return held;
+
     const others = pool.filter((n) => n !== not);
     let choice = others.length > 0 ? others : pool;
     // The first pick since the page was opened: one that was made last time and

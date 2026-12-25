@@ -1,7 +1,7 @@
 import { BELTS, LEVELS } from '../core/generator.ts';
 import type { Level, Source } from '../core/types.ts';
-import { SOURCES, displayPuzzleId, sourceLabel } from '../core/types.ts';
-import { allSaves, levelStats, loadHistory, unplayedNumbers } from '../game/storage.ts';
+import { SOURCES, displayPuzzleId, formatPuzzleId, sourceLabel } from '../core/types.ts';
+import { allSaves, levelStats, loadHistory, savedIds, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
@@ -272,7 +272,8 @@ export function openPicker(ctx: AppContext, level: Level, source: Source): void 
         toast(`Pick a number between 1 and ${size}`);
         return;
       }
-      if (!available.has(n)) {
+      // One that is under way is picked up where it was left.
+      if (!available.has(n) && !savedIds().has(formatPuzzleId({ level, number: n, source }))) {
         toast(`${displayPuzzleId({ level, number: n, source })} has been played. Put it back in Stats.`);
         return;
       }

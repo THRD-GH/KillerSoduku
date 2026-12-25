@@ -123,6 +123,9 @@ export interface PuzzleRecord {
   bestAt?: number;
   hints?: number;
   checks?: number;
+  /** Over every time it was solved, where the two above belong to the best one. */
+  allHints?: number;
+  allChecks?: number;
 }
 
 export type History = Record<string, PuzzleRecord>;
@@ -301,6 +304,9 @@ function saveKeys(): string[] {
   return keys;
 }
 
+/** The ids of every stored game, without reading the games. */
+export const savedIds = (): Set<string> => new Set(saveKeys().map((key) => key.slice(savePrefix.length)));
+
 /** Move a pre-existing single-slot save into its own key. */
 function migrateSaveSlot(): void {
   const legacy = read<SavedGame | null>(KEY.save, null);
@@ -398,15 +404,21 @@ export function isLocked(history: History, id: PuzzleId): boolean {
   return rec !== undefined && !rec.released;
 }
 
+/**
+ * The puzzles that can be dealt. One with a stored game is not among them, whatever
+ * the history says of it: dealt as a new one, it would open half done.
+ */
 export function unplayedNumbers(
   history: History,
   level: Level,
   source: Source,
   poolSize: number,
 ): number[] {
+  const begun = savedIds();
   const out: number[] = [];
-  for (let n = 1; n <= poolSize; n++) {
-    if (!isLocked(history, { level, number: n, source })) out.push(n);
+  for (let number = 1; number <= poolSize; number++) {
+    const id = { level, number, source };
+    if (!isLocked(history, id) && !begun.has(formatPuzzleId(id))) out.push(number);
   }
   return out;
 }
@@ -439,6 +451,10 @@ export function levelStats(
   }
   return { played, finished, averageMs: timed > 0 ? Math.round(total / timed) : null };
 }
+
+/** A record from before they were counted knows only of the best time's. */
+const allHints = (rec: PuzzleRecord): number => rec.allHints ?? rec.hints ?? 0;
+const allChecks = (rec: PuzzleRecord): number => rec.allChecks ?? rec.checks ?? 0;
 
 export interface TotalStats {
   played: number;
@@ -480,8 +496,8 @@ export function totalStats(history: History): TotalStats {
 
   for (const [key, rec] of Object.entries(history)) {
     out.played++;
-    out.hints += rec.hints ?? 0;
-    out.checks += rec.checks ?? 0;
+    out.hints += allHints(rec);
+    out.checks += allChecks(rec);
     if (!rec.finished) continue;
     out.finished++;
     const level = Number(key[0]);
@@ -635,10 +651,15 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
     // A release is a decision taken at an address, and the one being arrived
     // at keeps its own: the old copy says released on every visit, and a
     // puzzle replayed here must not keep going back into the pool.
-    history[id] = { ...winner, released: mine.released };
+    history[id] = {
+      ...winner,
+      released: mine.released,
+      allHints: Math.max(allHints(mine), allHints(theirs)),
+      allChecks: Math.max(allChecks(mine), allChecks(theirs)),
+    };
     if (winner === theirs) improved += 1;
   }
-  if (improved > 0) write(KEY.history, history);
+  if (Object.keys(theirHistory).length > 0) write(KEY.history, history);
 
   /*
    * A parked game that has already been taken in once must not come back.
@@ -732,25 +753,29 @@ export function markFinished(
   now: number,
 ): History {
   const key = formatPuzzleId(id);
-  const rec = history[key] ?? { finished: false, released: false };
-  if (noTime(ms)) {
-    history[key] = { ...rec, finished: true, released: false, bestAt: rec.bestAt ?? now };
-  } else if (rec.bestMs === undefined || ms < rec.bestMs) {
-    history[key] = { ...rec, finished: true, released: false, bestMs: ms, bestAt: now, hints, checks };
-  } else {
-    history[key] = { ...rec, finished: true, released: false };
-  }
+  const before = history[key] ?? { finished: false, released: false };
+  const rec: PuzzleRecord = {
+    ...before,
+    finished: true,
+    released: false,
+    allHints: allHints(before) + hints,
+    allChecks: allChecks(before) + checks,
+  };
+  if (noTime(ms)) history[key] = { ...rec, bestAt: rec.bestAt ?? now };
+  else if (rec.bestMs === undefined || ms < rec.bestMs) {
+    history[key] = { ...rec, bestMs: ms, bestAt: now, hints, checks };
+  } else history[key] = rec;
   return history;
 }
 
 /**
- * Throw an unfinished game away. The puzzle goes back into its pool: unplayed,
- * or with the time it was solved in before if this was another go at it.
+ * Throw an unfinished game away, and nothing else. A puzzle never solved is unplayed
+ * again. One that was solved before stays solved, with its time, and is dealt again
+ * only once the player puts it back.
  */
 export function discardGame(history: History, id: PuzzleId): History {
   clearSaveFor(id);
-  if (history[formatPuzzleId(id)]?.finished) return releasePuzzle(history, id);
-  delete history[formatPuzzleId(id)];
+  if (!history[formatPuzzleId(id)]?.finished) delete history[formatPuzzleId(id)];
   return history;
 }
 
