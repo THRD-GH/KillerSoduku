@@ -211,11 +211,11 @@ rated by how far up the stack it had to go:
 | 7 | X-wing |
 
 New puzzles are graded on how much work they are together with the hardest step
-they force (`BELT_GRADING` in `src/core/generator.ts`): White, Yellow and Green
-stay with difficulty 1 to 3 at three lengths, and Blue, Brown and Black need the
-45 rule across several units. Classic puzzles keep the level they came with. The
-techniques finish nearly all of them; on a few Brown and Black ones they stop
-before the end.
+they force (`BELT_GRADING` in `src/core/generator.ts`): White aims to stay
+within difficulty 3, Yellow and Green ask for more work, and Blue, Brown and Black
+aim for steps of difficulty 6. Classic puzzles keep the level they came with. The
+techniques finish nearly all of them; on a few of the harder ones they stop before
+the end.
 
 An earlier version rated puzzles purely on 45-rule usage. That was wrong — it
 fixated on one technique, and with no given digits nearly every killer grid
