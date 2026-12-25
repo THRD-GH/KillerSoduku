@@ -8,6 +8,7 @@
     "build": "node tools/kit/kit.ts check && tsc --noEmit && vite build && node tools/build-sw.ts",
     "icons": "node tools/make-icons.ts",
     "preview": "vite preview",
+    "test": "node tools/hint-test.ts && node tools/state-test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
