@@ -7,6 +7,7 @@ import {
   changeHistory,
   discardGame,
   levelStats,
+  loadDays,
   loadHistory,
   releasePuzzle,
   resetLevel,
@@ -79,7 +80,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
    */
   const drawTotals = (): void => {
     clear(totals);
-    const t = totalStats(ctx.history);
+    const t = totalStats(ctx.history, loadDays());
     if (t.played === 0) return;
 
     const tile = (value: string, label: string): HTMLElement =>
@@ -92,7 +93,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
         t.best === null ? '—' : formatTime(t.best.ms),
         t.best === null ? 'best' : `best · ${t.best.id}`,
       ),
-      tile(String(t.streak), t.streak === 1 ? 'day streak' : 'day streak'),
+      tile(String(t.streak), 'day streak'),
       tile(String(t.hints), t.hints === 1 ? 'hint' : 'hints'),
       tile(String(t.checks), t.checks === 1 ? 'check' : 'checks'),
     );

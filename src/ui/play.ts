@@ -11,6 +11,7 @@ import {
   loadSaveFor,
   puzzleLink,
   markFinished,
+  rememberDay,
   markStarted,
   samePosition,
   saveClock,
@@ -889,8 +890,10 @@ export class PlayScreen {
     // arrived with, not against a figure it has just moved.
     this.ctx.history = loadHistory();
     const average = this.poolAverageMs();
+    const now = Date.now();
+    rememberDay(now);
     this.ctx.history = changeHistory((history) =>
-      markFinished(history, this.game.id, ms, this.game.hints, this.game.checks, Date.now()),
+      markFinished(history, this.game.id, ms, this.game.hints, this.game.checks, now),
     );
     clearSaveFor(this.game.id);
     this.render();

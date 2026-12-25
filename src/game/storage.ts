@@ -5,6 +5,8 @@ import { formatPuzzleId } from '../core/types.ts';
 const KEY = {
   settings: 'ks:v1:settings',
   history: 'ks:v1:history',
+  /** The days on which a puzzle was solved, for the streak. */
+  days: 'ks:v1:days',
   save: 'ks:v1:save',
   cache: 'ks:v1:cache',
   /** Which generator made the New puzzles this device is holding. */
@@ -475,11 +477,45 @@ const dayNumber = (ms: number): number => {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 };
 
+/** Only day numbers: a backup is a file anyone can edit. */
+const daysFrom = (sent: unknown): number[] =>
+  Array.isArray(sent) ? sent.filter((day): day is number => Number.isInteger(day)) : [];
+
+/** The days a history can still tell of: the one on which each best time was set. */
+const daysIn = (history: History): number[] =>
+  Object.values(history).flatMap((rec) =>
+    rec?.finished && rec.bestAt !== undefined ? [dayNumber(rec.bestAt)] : [],
+  );
+
+const keepDays = (days: number[]): number[] => {
+  const kept = [...new Set(days)].sort((a, b) => a - b);
+  write(KEY.days, kept);
+  return kept;
+};
+
+/**
+ * Every day on which a puzzle was solved. A list of its own, because the history
+ * has one date for each puzzle, that of its best time: a better time moved the
+ * date and left a hole in the streak, and a slower one was not a day at all.
+ * The first time, it is made from the dates the history still has.
+ */
+export function loadDays(): number[] {
+  const stored = read<unknown>(KEY.days, null);
+  return Array.isArray(stored) ? daysFrom(stored) : keepDays(daysIn(loadHistory()));
+}
+
+/** Call it before the finish goes into the history, which may move an earlier date. */
+export function rememberDay(now: number): void {
+  const days = loadDays();
+  const today = dayNumber(now);
+  if (!days.includes(today)) keepDays([...days, today]);
+}
+
 /**
  * Everything played, across every level and both pools. The per-pool figures
  * are already on the screen; this answers "how am I doing overall".
  */
-export function totalStats(history: History, now = Date.now()): TotalStats {
+export function totalStats(history: History, solvedOn: number[], now = Date.now()): TotalStats {
   const out: TotalStats = {
     played: 0,
     finished: 0,
@@ -493,7 +529,7 @@ export function totalStats(history: History, now = Date.now()): TotalStats {
 
   let timed = 0;
   let total = 0;
-  const days = new Set<number>();
+  const days = new Set(solvedOn);
 
   for (const [key, rec] of Object.entries(history)) {
     out.played++;
@@ -503,7 +539,6 @@ export function totalStats(history: History, now = Date.now()): TotalStats {
     out.finished++;
     const level = Number(key[0]);
     if (level >= 1 && level <= 6) out.byLevel[level]++;
-    if (rec.bestAt !== undefined) days.add(dayNumber(rec.bestAt));
     if (rec.bestMs === undefined) continue;
     timed++;
     total += rec.bestMs;
@@ -537,6 +572,8 @@ export interface Backup {
   exportedAt: string;
   settings: Settings;
   history: History;
+  /** Not in a backup made before the days were kept. */
+  days?: number[];
   saves: SavedGame[];
 }
 
@@ -548,6 +585,7 @@ export function exportBackup(): Backup {
     exportedAt: new Date().toISOString(),
     settings: loadSettings(),
     history: loadHistory(),
+    days: loadDays(),
     saves: allSaves(),
   };
 }
@@ -590,6 +628,9 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
+  // Without a list in the file, the next look makes one from the history in it.
+  if (Array.isArray(data.days)) keepDays(daysFrom(data.days));
+  else localStorage.removeItem(KEY.days);
   if (data.settings) write(KEY.settings, settingsFrom(data.settings));
   for (const game of saves) write(saveKeyFor(game.id), game);
 
@@ -623,6 +664,11 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
   const data = asBackup(raw);
   const theirHistory = data.history as History;
   const theirSaves = (Array.isArray(data.saves) ? data.saves : []) as SavedGame[];
+
+  // Both lists, before a better time from there takes the place of one here.
+  const here = loadDays();
+  const days = [...here, ...(Array.isArray(data.days) ? daysFrom(data.days) : daysIn(theirHistory))];
+  if (days.some((day) => !here.includes(day))) keepDays(days);
 
   const history = loadHistory();
   let improved = 0;
@@ -847,6 +893,8 @@ export function retireGeneratedPuzzles(): number {
 
   write(KEY.cache, { version: GENERATOR_VERSION, puzzles: {} });
 
+  // The results go, the days on which they were solved do not.
+  loadDays();
   const history = read<History>(KEY.history, {});
   let forgotten = 0;
   for (const id of Object.keys(history)) {
