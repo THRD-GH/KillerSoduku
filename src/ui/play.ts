@@ -163,7 +163,9 @@ export class PlayScreen {
     this.root = el('div', { class: 'screen play' });
     this.build();
 
-    if (ctx.settings.lazyMode && game.filledCount === 0) {
+    // Only when a puzzle starts. On a game picked up again it would put back the
+    // marks the player has taken out.
+    if (ctx.settings.lazyMode && !saved && game.filledCount === 0) {
       const filled = game.fillSingleCombinationCages();
       if (filled > 0) toast(`Lazy mode filled ${many(filled, 'candidate cell')}`);
     }
@@ -173,6 +175,7 @@ export class PlayScreen {
       this.keep();
     }
 
+    this.flagAsYouGo();
     this.render();
     // A finished board come back to: no clock to run, no screen to keep awake.
     if (!game.completed) this.start();
@@ -753,6 +756,7 @@ export class PlayScreen {
       return;
     }
     this.recentTaps.length = 0;
+    this.flagAsYouGo();
     this.render();
     this.scheduleSave();
   }
@@ -764,6 +768,7 @@ export class PlayScreen {
       return;
     }
     this.recentTaps.length = 0;
+    this.flagAsYouGo();
     this.render();
     this.scheduleSave();
     if (!this.game.completed && this.game.isSolved()) this.win();
@@ -860,10 +865,18 @@ export class PlayScreen {
 
   // --------------------------------------------------------------- lifecycle
 
-  private afterMove(): void {
-    // Flagged as you go, for a relaxed game — Check stays the deliberate,
-    // counted version for anyone who would rather find their own mistakes.
+  /**
+   * Flagged as you go, for a relaxed game — Check stays the deliberate,
+   * counted version for anyone who would rather find their own mistakes.
+   * Wanted wherever the board changes: undo and redo drop the flags of the cells
+   * they touch, and a stored game comes without any.
+   */
+  private flagAsYouGo(): void {
     if (this.ctx.settings.instantCheck) this.game.flagMistakes();
+  }
+
+  private afterMove(): void {
+    this.flagAsYouGo();
     this.render();
     this.scheduleSave();
     if (!this.game.completed && this.game.isSolved()) this.win();
@@ -1176,6 +1189,7 @@ export class PlayScreen {
     this.game.load(saved);
     this.game.elapsedMs = Math.max(saved.elapsedMs, elapsedMs);
     this.recentTaps.length = 0;
+    this.flagAsYouGo();
     this.render();
   }
 

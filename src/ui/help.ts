@@ -59,7 +59,7 @@ const SECTIONS: [string, string[]][] = [
       'Tap a digit once to rule it out (red), again to require it (green), again for neutral.',
       'Tap a combination to strike it off when you can rule it out yourself. Tap it again to bring it back.',
       'In each combination, digits already in the cage have a solid line under them. Digits that none of its empty cells can take are red, with a dotted line.',
-      'When only one combination is left that you have not struck off, Auto writes it into the cage as candidates.',
+      'When only one combination is left that you have not struck off, Auto writes it into the cage as candidates. It is off while the sum or the number of cells is not that cage’s own.',
       'Reset clears the digit filters and every strike.',
     ],
   ],

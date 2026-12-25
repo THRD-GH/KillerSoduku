@@ -195,7 +195,15 @@ export function openSumCalculator(opts: SumCalcOptions): void {
       }
 
       remaining = lastMatches.filter((m) => !struck.has(m));
-      autoBtn.disabled = !(remaining.length === 1 && opts.onAuto !== undefined);
+      // Only an answer about this cage goes into it. Another sum or cell count, or
+      // a combination without a digit the cage already has, is a different question.
+      const thisCage = size === opts.size && sum === opts.sum;
+      autoBtn.disabled = !(
+        opts.onAuto !== undefined &&
+        thisCage &&
+        remaining.length === 1 &&
+        (remaining[0] & placed) === placed
+      );
       holdHeight();
     };
 
