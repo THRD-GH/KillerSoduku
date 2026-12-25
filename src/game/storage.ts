@@ -497,11 +497,13 @@ const keepDays = (days: number[]): number[] => {
  * Every day on which a puzzle was solved. A list of its own, because the history
  * has one date for each puzzle, that of its best time: a better time moved the
  * date and left a hole in the streak, and a slower one was not a day at all.
- * The first time, it is made from the dates the history still has.
+ * Whatever dates the history has are taken in: all of them the first time, and
+ * later one that an older version of the game, still open somewhere, has set.
  */
 export function loadDays(): number[] {
-  const stored = read<unknown>(KEY.days, null);
-  return Array.isArray(stored) ? daysFrom(stored) : keepDays(daysIn(loadHistory()));
+  const stored = daysFrom(read<unknown>(KEY.days, null));
+  const missing = daysIn(loadHistory()).filter((day) => !stored.includes(day));
+  return missing.length === 0 ? stored : keepDays([...stored, ...missing]);
 }
 
 /** Call it before the finish goes into the history, which may move an earlier date. */
@@ -628,7 +630,7 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
-  // Without a list in the file, the next look makes one from the history in it.
+  // Without a list in the file, the next look takes the dates from its history.
   if (Array.isArray(data.days)) keepDays(daysFrom(data.days));
   else localStorage.removeItem(KEY.days);
   if (data.settings) write(KEY.settings, settingsFrom(data.settings));
