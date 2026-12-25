@@ -117,6 +117,11 @@ window.addEventListener(
   early,
 );
 
+// Forgotten once the control has had its turn, which is before the window has its own.
+const forget = (e: PointerEvent): void => void startedOn.delete(e.pointerId);
+window.addEventListener('pointerup', forget);
+window.addEventListener('pointercancel', forget);
+
 /** A second tap this soon after what is on the screen has changed, and this near to the first, belongs to the first. */
 const SECOND_TAP_MS = 400;
 const SECOND_TAP_PX = 48;

@@ -1411,6 +1411,8 @@ textarea {
   max-width: 480px;
   max-height: 86vh;
   overflow: auto;
+  /* As high as the bar at the foot, or Tab would stop at a row behind it. */
+  scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   box-shadow: 8px 8px 0 var(--shadow);
 }
 
