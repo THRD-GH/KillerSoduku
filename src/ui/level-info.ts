@@ -4,30 +4,35 @@ import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import { belt } from './belt.ts';
 
+/*
+ * What the generator aims for on each belt, so it has to follow BELT_GRADING in
+ * core/generator.ts: White, Yellow and Green are the same techniques at three
+ * lengths, and the 45 rule comes in at Blue.
+ */
 const LEVEL_GUIDE: Record<Level, { lead: string; techniques: string[] }> = {
   1: {
     lead: 'Singles, cage totals and locked candidates.',
     techniques: ['Singles in rows, columns and boxes', 'Cage totals and possible combinations', 'Locked candidates and cage consistency'],
   },
   2: {
-    lead: 'Adds small groups of candidates that work together.',
-    techniques: ['Naked pairs and triples', 'Hidden pairs and triples'],
+    lead: 'The techniques of the White belt, with about half as much work again.',
+    techniques: ['Cage totals and combinations throughout', 'Locked candidates and cage consistency'],
   },
   3: {
-    lead: 'Starts linking whole cages to the units around them.',
-    techniques: ['Cage locking', 'Innies and outies within a row, column or box', 'Cages in one unit ruling each other out'],
+    lead: 'The same techniques, and longer puzzles again.',
+    techniques: ['Cages in one unit ruling each other out', 'Cage combinations and locked candidates throughout'],
   },
   4: {
-    lead: 'Uses the deepest logical techniques in the solver.',
-    techniques: ['Innies and outies across any shape of units', 'Cages measured across a unit edge', 'X-wing patterns'],
+    lead: 'The 45 rule comes in: every row, column and box totals 45.',
+    techniques: ['Innies and outies of one row, column or box', 'Innies and outies across several of them'],
   },
   5: {
-    lead: 'Some cells need more than the named techniques.',
-    techniques: ['All techniques from earlier levels', 'A few cells that the named techniques cannot settle'],
+    lead: 'The 45 rule again, with more work around it.',
+    techniques: ['Innies and outies across several rows, columns or boxes', 'Cages that lock a digit in place'],
   },
   6: {
-    lead: 'The hardest puzzles here.',
-    techniques: ['All techniques from earlier levels', 'Many cells that the named techniques cannot settle'],
+    lead: 'The longest puzzles here, usually with the 45 rule more than once.',
+    techniques: ['All techniques from the belts below', 'In a few Classic puzzles, more than the named techniques'],
   },
 };
 
@@ -46,9 +51,7 @@ export function openLevelInfo(level: Level): void {
       el('p', { class: 'level-info-descriptor' }, BELTS[level].descriptor),
       el('p', { class: 'level-info-lead' }, guide.lead),
       list,
-      level > 1
-        ? el('p', { class: 'summary' }, 'Each belt can also require techniques introduced below it. The rating reflects the hardest step needed.')
-        : null,
+      el('p', { class: 'summary' }, 'This is what New puzzles are made to. Classic puzzles keep the level they came with, and vary more.'),
       el('div', { class: 'panel-footer' }, done),
     );
   });

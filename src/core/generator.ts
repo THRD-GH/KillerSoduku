@@ -45,7 +45,7 @@ export const BELTS: Record<Level, Belt> = {
   4: { name: 'Blue belt', short: 'Blue', rank: '2nd Kyū', descriptor: 'Advanced',
        asks: 'the 45 rule across shapes', colour: '#3979a8' },
   5: { name: 'Brown belt', short: 'Brown', rank: '1st Kyū', descriptor: 'Expert',
-       asks: 'cages measured across an edge', colour: '#8a563b' },
+       asks: 'the 45 rule, and more of it', colour: '#8a563b' },
   6: { name: 'Black belt', short: 'Black', rank: '1st Dan', descriptor: 'Dan challenge',
        asks: 'the 45 rule, sustained', colour: '#17273d' },
 };
