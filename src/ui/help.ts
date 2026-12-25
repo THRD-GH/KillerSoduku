@@ -70,6 +70,7 @@ const SECTIONS: [string, string[]][] = [
       'Tap a pool to play a random puzzle from it, hold to choose a number.',
       'Classic puzzles are numbered 3-10; New ones 3-N10. Either way the number always gives the same puzzle on every device.',
       'The two pools keep separate history. Only unplayed puzzles are offered. To play one again, tap its pink row in Stats and put it back in the pool.',
+      '“Finished board” on the main page shows the puzzle you solved last once more. It is there until you start another one or close the game.',
     ],
   ],
   [
@@ -77,7 +78,7 @@ const SECTIONS: [string, string[]][] = [
     [
       'Per level and pool: puzzles played, puzzles finished, and the average of your best times.',
       'Each row shows your best time, the date you set it, and the hints and checks it took.',
-      'Pink rows are used up. Green rows are back in the pool. Tap a pink row to put it back, or hold it to do so at once.',
+      'Pink rows are used up. Green rows are back in the pool. Tap a pink row to put it back, or hold it to do so at once. The row of an unfinished game opens that game instead.',
       '“Unfinished games” lists the games you have started and not finished, across all levels and both pools, with the one you touched most recently at the top. Each row says how long ago you put it down. Tap one to pick it up, exactly where you left it. The latest 30 are kept.',
     ],
   ],
