@@ -27,7 +27,7 @@ const SECTIONS: [string, string[]][] = [
     'Buttons',
     [
       'Check: marks the entries that disagree with the solution. Checks are counted, so it needs a hold unless you change that in Settings.',
-      'Hint: shows a next step and the reason for it. It is counted only if you let it fill the step in.',
+      'Hint: names a cell you can fill and shows the first step towards it. It is counted only if you let it fill the digit in.',
       'Sum: opens the combination calculator.',
       'Restart: clears the grid and starts the same puzzle again.',
       'New: leaves for a fresh puzzle at the same level.',

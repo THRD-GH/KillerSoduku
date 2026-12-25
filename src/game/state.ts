@@ -1,9 +1,12 @@
+import { cageRules, geometryOf } from '../core/cage-rules.ts';
+import type { CageRule } from '../core/cage-rules.ts';
 import { ALL_DIGITS, CELLS, PEERS, bit, maskToDigit, popcount } from '../core/grid.ts';
 import { buildConstraints } from '../core/solver.ts';
 import { nextStep } from '../core/techniques.ts';
-import type { Step } from '../core/techniques.ts';
 import { combosFor, findCombos } from '../core/combos.ts';
 import type { Cage, Puzzle, PuzzleId } from '../core/types.ts';
+import { findHint } from '../kit/hint.ts';
+import type { Hint } from '../kit/hint.ts';
 import type { SavedGame, Settings } from './storage.ts';
 
 interface CellDelta {
@@ -14,6 +17,9 @@ interface CellDelta {
 
 /** One user action, stored as the cells it replaced and what was in them. */
 type Move = CellDelta[];
+
+/** A cell and its digit. `first` is null where no step can be shown. */
+export type HintOffer = Hint<CageRule> | { cell: number; digit: number; first: null };
 
 export class Game {
   readonly id: PuzzleId;
@@ -33,6 +39,8 @@ export class Game {
   /** Moves taken back, waiting to be reapplied. Emptied by any fresh move. */
   private future: Move[] = [];
   private cageIndex: Int16Array;
+  /** What the hints need to know of this puzzle. It takes a moment to build, so only once. */
+  private hintHelp: { geometry: ReturnType<typeof geometryOf>; tools: ReturnType<typeof cageRules> } | null = null;
 
   constructor(id: PuzzleId, puzzle: Puzzle) {
     this.id = id;
@@ -369,58 +377,27 @@ export class Game {
   }
 
   /**
-   * What a solver would do next from the answers currently on the board, so a
-   * hint can explain itself instead of just filling a digit in silently.
+   * What a hint offers: a cell the board settles, with the first step on the way to
+   * it. Where the techniques settle none, it is only the digit. Null on a full board.
    *
    * Worked from the entries alone, deliberately: the player's own pencil marks
    * may be wrong or incomplete, and a hint built on those could mislead.
    */
-  nextLogicalStep(): Step | null {
-    const single = this.lastDigitLeft();
-    if (single) return single;
+  hint(): HintOffer | null {
+    this.hintHelp ??= { geometry: geometryOf(this.puzzle.cages), tools: cageRules(this.puzzle.cages) };
+    const { geometry, tools } = this.hintHelp;
+    const found = findHint<CageRule>(this.values, geometry, { tools });
+    if (found !== null) return found;
 
-    const start = new Uint16Array(CELLS).fill(0b111111111);
-    for (let i = 0; i < CELLS; i++) if (this.values[i] !== 0) start[i] = bit(this.values[i]);
-    const cons = buildConstraints(this.puzzle.cages);
-
-    /*
-     * Run forward until a step actually answers a cell. The early steps are
-     * usually broad eliminations — "the cage total rules these digits out" —
-     * touching dozens of cells at once, which is true but useless as a hint.
-     * What a player wants is a cell they can fill and the reason for it, so
-     * the elimination that gets there is only offered if nothing does.
-     */
-    let fallback: Step | null = null;
-    for (let guard = 0; guard < 80; guard++) {
-      const step = nextStep(start, cons);
-      if (step === null) break;
-      if (step.solved) return step;
-      fallback ??= step;
-    }
-    return fallback;
-  }
-
-  /**
-   * An empty cell whose row, column, box and cage already hold the other eight
-   * digits. The solver treats those as bookkeeping and fills them in without a
-   * word, which is right for grading and wrong for a hint: near the end of a
-   * puzzle they are all that is left, and it had nothing to say.
-   */
-  private lastDigitLeft(): Step | null {
-    for (let cell = 0; cell < CELLS; cell++) {
-      if (this.values[cell] !== 0) continue;
-      let left = ALL_DIGITS;
-      for (const p of PEERS[cell]) if (this.values[p] !== 0) left &= ~bit(this.values[p]);
-      for (const c of this.cageAt(cell).cells) if (this.values[c] !== 0) left &= ~bit(this.values[c]);
-      if (popcount(left) !== 1) continue;
-      return {
-        technique: 'naked single',
-        difficulty: 1,
-        cells: [cell],
-        solved: { cell, digit: maskToDigit(left) },
-      };
-    }
-    return null;
+    // The selected cell, or else the one with the fewest digits left.
+    const left = (cell: number): number =>
+      popcount(geometry.peers[cell].reduce((mask, p) => mask & ~bit(this.values[p]), ALL_DIGITS));
+    const [fewest] = this.values
+      .flatMap((value, cell) => (value === 0 ? [cell] : []))
+      .sort((a, b) => left(a) - left(b));
+    if (fewest === undefined) return null;
+    const cell = this.values[this.selected] === 0 ? this.selected : fewest;
+    return { cell, digit: this.puzzle.solution[cell], first: null };
   }
 
   /**

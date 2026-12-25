@@ -26,9 +26,9 @@ import { Board } from './board.ts';
 import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
 import { keepClear } from '../kit/keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
-import { cellName, describeTechnique, explainStep } from './explain.ts';
+import { cellName, describeTechnique } from './explain.ts';
+import { hintText } from './hint-text.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';
-import type { Step } from '../core/techniques.ts';
 import { bindTap } from './pointer.ts';
 import { fireworks } from '../kit/fireworks.ts';
 import { openSumCalculator } from './sumcalc.ts';
@@ -612,44 +612,48 @@ export class PlayScreen {
       return;
     }
 
-    const step = this.game.nextLogicalStep();
-    if (step === null) {
-      toast(this.game.isSolved() ? 'Solved' : 'No further step from plain logic here');
+    const offer = this.game.hint();
+    if (offer === null) {
+      toast('Solved');
       return;
     }
+    const { title, answer, why } = hintText(offer, this.game.puzzle.cages);
 
-    // Point at what the step is about: the answered cell, or the cells it
-    // narrows — capped, because a broad elimination can touch half the grid.
-    const focus = step.solved ? [step.solved.cell] : step.cells.slice(0, 12);
-    this.board.spotlight(focus);
+    // The cell it settles, and the ones the reason speaks of. The board marks them
+    // all, and the panel names no more than a dozen.
+    const { first } = offer;
+    const about = first === null ? [] : first.technique === 'rule' ? first.rule.cells : first.cells;
+    const marks = [...new Set([offer.cell, ...about])];
+    this.board.spotlight(marks);
     this.render();
-    const extra = step.solved ? 0 : step.cells.length - focus.length;
+    const named = marks.slice(0, 12).map(cellName).join(', ');
+    const extra = marks.length > 12 ? ` and ${marks.length - 12} more` : '';
     let panel!: HTMLElement;
     let letGo = (): void => undefined;
 
     openOverlay((close) => {
-      const fill = el('button', { class: 'btn primary' }, step.solved ? 'Fill it in' : 'Apply');
+      const fill = el('button', { class: 'btn primary' }, 'Fill it in');
       fill.addEventListener('click', () => {
         close();
         this.board.spotlight([]);
-        this.applyStep(step);
+        this.game.hints++;
+        this.game.forceDigit(offer.cell, offer.digit, this.ctx.settings);
+        this.game.selected = offer.cell;
+        this.afterMove();
       });
       const dismiss = el('button', { class: 'btn' }, 'Just show me');
       dismiss.addEventListener('click', () => {
         close();
-        if (step.solved) this.game.selected = step.solved.cell;
+        this.game.selected = offer.cell;
         this.render();
       });
       panel = el(
         'div',
         { class: 'panel hint' },
-        el('h2', {}, describeTechnique(step.technique)),
-        el('p', {}, explainStep(step, this.game)),
-        el(
-          'p',
-          { class: 'summary' },
-          `Highlighted: ${focus.map(cellName).join(', ')}${extra > 0 ? ` and ${extra} more` : ''}`,
-        ),
+        el('h2', {}, title),
+        el('p', { class: 'summary' }, answer),
+        el('p', {}, why),
+        el('p', { class: 'summary' }, `Highlighted: ${named}${extra}`),
         el('div', { class: 'panel-footer two' }, dismiss, fill),
       );
       return panel;
@@ -658,31 +662,9 @@ export class PlayScreen {
     letGo = keepClear(panel.parentElement as HTMLElement, panel, {
       board: this.board.root,
       buttons: this.root.querySelector('.controls') as HTMLElement,
-      spots: this.board.nodesOf(focus),
+      spots: this.board.nodesOf(marks),
       widest: 480,
     });
-  }
-
-  /** Carry out the hinted step: fill the answer, or pencil the eliminations. */
-  private applyStep(step: Step): void {
-    if (step.solved) {
-      this.game.hints++;
-      this.game.forceDigit(step.solved.cell, step.solved.digit, this.ctx.settings);
-      this.game.selected = step.solved.cell;
-      this.afterMove();
-      return;
-    }
-    // No single answer; pencil the basic marks so the explained technique
-    // has something on the board to work against.
-    const filled = this.game.fillAllCandidates();
-    this.game.hints++;
-    if (filled === -1) {
-      toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
-      return;
-    }
-    toast(filled > 0 ? `Candidates updated in ${many(filled, 'cell')}` : 'Candidates already up to date');
-    this.render();
-    this.scheduleSave();
   }
 
   /**
