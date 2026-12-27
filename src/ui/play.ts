@@ -25,11 +25,11 @@ import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
 import { keepClear } from '../kit/keep-clear.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';
-import { bindTap } from './pointer.ts';
+import { bindTap } from '../kit/taps.ts';
 import { fireworks } from '../kit/fireworks.ts';
 import { openSumCalculator } from './sumcalc.ts';
 import type { AppContext } from './app-context.ts';
@@ -48,9 +48,9 @@ const digitOf = (e: KeyboardEvent): number => {
 };
 
 /**
- * How long after the finishing press the win panel appears. Longer than the
- * double-tap window in pointer.ts, so no press can belong to the gesture that
- * finished the puzzle by the time there is a panel to land on.
+ * How long after the finishing press the win panel appears. Longer than a double
+ * tap takes (`kit/taps.ts`), so no press can belong to the gesture that finished
+ * the puzzle by the time there is a panel to land on.
  */
 const WIN_PANEL_DELAY_MS = 480;
 
@@ -229,7 +229,7 @@ export class PlayScreen {
         forgiveDrift: true,
         tapOnDown: true,
       },
-      (e) => this.board.indexOf(e),
+      (node) => this.board.indexOf(node),
     );
   }
 
@@ -249,12 +249,7 @@ export class PlayScreen {
     const clearKey = el('button', { class: 'key clear', 'data-key': 'clear' }, 'CLEAR');
     this.keys.set(CLEAR_KEY, clearKey);
 
-    const keyIndex = (e: Event): number => {
-      const node = (e.target as HTMLElement | null)?.closest('[data-key]') as HTMLElement | null;
-      if (!node) return -1;
-      const raw = node.dataset.key;
-      return raw === 'clear' ? CLEAR_KEY : Number(raw);
-    };
+    const keyIndex = (node: Element): number => Number(node.closest<HTMLElement>('[data-key]')?.dataset.key ?? -1);
 
     this.pauseBtn.append(el('i'), el('i'));
     this.pauseBtn.addEventListener('click', () => this.pause());
@@ -902,14 +897,9 @@ export class PlayScreen {
      * Not under the finger. The last digit goes in on a press, and a panel
      * that appears on that same press appears beneath the finger that made it
      * — so the second half of a double-press, or a habitual second tap, lands
-     * on whichever button has just arrived there. The panel used to guard
-     * itself by swallowing presses near that spot for a moment, which in
-     * landscape, where the sheet sits over the keypad, could swallow a
-     * deliberate tap on Main menu as well. Opening after the double-tap window
-     * has closed makes both impossible: a late press lands on a board that is
-     * already inert, and the panel can never be mistaken for the thing that
-     * was pressed. The grid also gets a beat on screen, complete, before the
-     * sheet arrives.
+     * on whichever button has just arrived there. Opened once the time for a
+     * double tap is over, a late press lands on a board that is already inert.
+     * The grid also gets a beat on screen, complete, before the sheet arrives.
      */
     window.setTimeout(() => {
       if (!this.root.isConnected || !this.game.completed) return;

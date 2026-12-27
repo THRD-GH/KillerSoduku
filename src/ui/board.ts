@@ -82,12 +82,9 @@ export class Board {
     this.render();
   }
 
-  /** Cell index under an event, or -1. */
-  indexOf(e: Event): number {
-    const target = (e.target as HTMLElement | null)?.closest('.cell');
-    if (!target) return -1;
-    const raw = (target as HTMLElement).dataset.i;
-    return raw === undefined ? -1 : Number(raw);
+  /** The number of the cell an element belongs to, or -1. */
+  indexOf(node: Element): number {
+    return Number(node.closest<HTMLElement>('.cell')?.dataset.i ?? -1);
   }
 
   private build(): void {

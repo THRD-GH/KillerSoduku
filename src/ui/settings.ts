@@ -2,7 +2,7 @@ import { NEW_POOL_SIZES, exportBackup, importBackup, saveSettings } from '../gam
 import type { KeypadSide, Settings, Theme } from '../game/storage.ts';
 import { clear, el, many } from '../kit/dom.ts';
 import { openBackup, saveFile } from '../kit/stored.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from './backgrounds.ts';
 import type { AppContext } from './app-context.ts';
 

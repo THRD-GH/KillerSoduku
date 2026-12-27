@@ -1333,17 +1333,11 @@ textarea {
  * No scrim. The panel has its own surface and a shadow, so it reads perfectly
  * well without dimming what is behind it — and behind the win panel is the
  * finished board, which is the point of finishing. The backdrop still fills the
- * screen and still takes the taps, so dismissing and the guard below are
- * unaffected.
+ * screen and still takes the taps.
  */
 .overlay.undimmed {
   background: transparent;
 }
-
-/* A panel just opened still ignores the tail of the gesture that opened it, but
-   that is now judged press by press in overlay.ts rather than by making the
-   whole panel inert for a moment — inert could not tell a stray press from a
-   deliberate one, and threw both away. */
 
 /* The sum calculator is read against the board, so the board can be made
    visible through it. --glass is driven by the slider in its footer, and
