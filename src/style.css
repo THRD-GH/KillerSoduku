@@ -574,6 +574,12 @@ textarea {
   color: #fff;
 }
 
+/* The page's own colour, the opposite of the ink: at this size white is too
+   pale on the lighter reds of night and high contrast. */
+.cell.error .sum {
+  color: var(--bg);
+}
+
 /* One dashed outline per cage, drawn over the whole board so corners close
    and the dashes run continuously along a cage edge. */
 .cages {
