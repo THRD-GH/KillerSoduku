@@ -29,6 +29,7 @@ import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
 import { clockIcon, homeIcon, thumbIcon, undoArrow } from './icons.ts';
+import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
 import { fireworks } from '../kit/fireworks.ts';
 import { openSumCalculator } from './sumcalc.ts';
@@ -36,16 +37,6 @@ import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';
 
 const CLEAR_KEY = 0;
-
-/**
- * The digit a key stands for, or 0. Read from the key's place: with Shift held
- * `key` is a sign, and which one depends on the country of the keyboard.
- */
-const digitOf = (e: KeyboardEvent): number => {
-  const place = /^Digit([1-9])$/.exec(e.code);
-  if (place) return Number(place[1]);
-  return /^[1-9]$/.test(e.key) ? Number(e.key) : 0;
-};
 
 /**
  * How long after the finishing press the win panel appears. Longer than a double
@@ -1377,13 +1368,13 @@ export class PlayScreen {
     }
 
     const sel = this.game.selected;
-    const digit = digitOf(e);
-    if (digit > 0) {
+    const typed = digitKey(e);
+    if (typed) {
       e.preventDefault();
       // A key held down repeats itself, and a repeat is not a second press.
       if (e.repeat) return;
-      if (e.shiftKey) this.forceDigit(digit);
-      else this.tapDigit(digit);
+      if (typed.shift) this.forceDigit(typed.digit);
+      else this.tapDigit(typed.digit);
       return;
     }
 
