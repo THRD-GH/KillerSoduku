@@ -2220,6 +2220,8 @@ textarea {
   display: grid;
   place-items: center;
 }
+/* The pale ground is a bright blue in this theme, and the text on it was lost. */
+:root[data-theme='contrast'] .tutorial-demo { background: var(--panel); }
 .tutorial-picture { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
 .tutorial-caption { color: var(--dim); font-size: 11px; max-width: 90px; text-align: left; }
 .tutorial-grid { width: 96px; height: 96px; display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--line-strong); }
