@@ -247,6 +247,10 @@ export const helpIcon = (): SVGSVGElement =>
 export const statsIcon = (): SVGSVGElement =>
   icon(['path', { ...line, d: 'M2.5 14h11M4.5 11.5V9M8 11.5V5.5M11.5 11.5V2.5' }]);
 
+/** The triangle before a list that folds: it points down while the list is open. */
+export const foldIcon = (open: boolean): SVGSVGElement =>
+  icon(['path', { fill: 'currentColor', d: open ? 'M3 5h10l-5 7z' : 'M5 3v10l7-5z' }]);
+
 /** A crescent, for the dark themes: one disc bitten out of another of the same size. */
 export const moonIcon = (): SVGSVGElement =>
   icon(['path', { ...line, d: 'M6.28 2.78A5.4 5.4 0 1 0 13.12 9.62A5.4 5.4 0 0 1 6.28 2.78Z' }]);

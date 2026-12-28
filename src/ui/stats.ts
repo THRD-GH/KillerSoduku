@@ -1,5 +1,4 @@
 import { BELTS, LEVELS, LEVEL_NAMES } from '../core/generator.ts';
-import { homeIcon } from './icons.ts';
 import type { Level, PuzzleId, Source } from '../core/types.ts';
 import { SOURCES, displayPuzzleId, formatPuzzleId, sourceLabel } from '../core/types.ts';
 import {
@@ -15,7 +14,7 @@ import {
 } from '../game/storage.ts';
 import { clear, el, formatDate, formatTime, many, timeAgo } from '../kit/dom.ts';
 import { confirmDialog, toast } from '../kit/panels.ts';
-import { binIcon } from './icons.ts';
+import { binIcon, foldIcon, homeIcon } from './icons.ts';
 import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -182,8 +181,11 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
 
     const parked = new Set(allSaves().map((game) => formatPuzzleId(game.id)));
     const unfinishedCount = parked.size;
-    unfinishedTab.textContent =
-      `${showUnfinished ? '▾' : '▸'} Unfinished games (${unfinishedCount})`;
+    unfinishedTab.replaceChildren(
+      foldIcon(showUnfinished),
+      ` Unfinished games (${unfinishedCount})`,
+    );
+    unfinishedTab.setAttribute('aria-expanded', String(showUnfinished));
     unfinishedTab.classList.toggle('primary', showUnfinished);
     unfinishedSummary.hidden = !showUnfinished;
     unfinishedRows.hidden = !showUnfinished;

@@ -1696,6 +1696,12 @@ textarea {
   background: rgba(120, 210, 140, 0.16);
 }
 
+/* The triangle on the button that folds the unfinished games. */
+.btn[aria-expanded] svg {
+  width: 0.7em;
+  height: 0.7em;
+}
+
 /* Unfinished games: the row picks the game up, the ✕ resets it. */
 .unfinished-row {
   display: flex;
@@ -2240,6 +2246,7 @@ textarea {
 .tutorial-tally-demo strong { min-width: 58px; padding: 7px; border: 1px solid var(--k-tally-line); border-radius: 4px; background: var(--k-tally); color: var(--k-tally-text); }
 .tutorial-tally-demo strong small { display: block; font-size: 8px; font-weight: 500; }
 .tutorial-ready { flex-wrap: wrap; }
+.tutorial-ready svg { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
 .tutorial-ready span { padding: 9px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); font-size: 12px; font-weight: 750; }
 .tutorial-copy { min-height: 58px; }
 .tutorial-progress { color: var(--accent); letter-spacing: 5px; margin: 12px 0; }

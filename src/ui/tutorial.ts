@@ -1,5 +1,6 @@
 import { clear, el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
+import { undoArrow } from './icons.ts';
 
 const TUTORIAL_KEY = 'ks:v1:tutorial-complete';
 
@@ -38,7 +39,7 @@ function buildDemo(kind: Demo): HTMLElement {
   if (kind === 'tally') {
     return el('div', { class: 'tutorial-picture tutorial-tally-demo' }, el('span', { class: 'tutorial-cage counted' }, '12'), el('span', {}, '+'), el('span', { class: 'tutorial-cage counted' }, '8'), el('span', {}, '='), el('strong', {}, '20', el('small', {}, 'Tally')));
   }
-  return el('div', { class: 'tutorial-picture tutorial-ready' }, ...['CLEAR', '↶ Undo', '? Hint'].map((label) => el('span', {}, label)));
+  return el('div', { class: 'tutorial-picture tutorial-ready' }, el('span', {}, 'CLEAR'), el('span', {}, undoArrow(), ' Undo'), el('span', {}, '? Hint'));
 }
 
 function tutorialComplete(): boolean {
