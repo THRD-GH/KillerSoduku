@@ -16,6 +16,11 @@
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   /* Square-ish corners throughout, as the other DanDoku games are cut. */
   --radius: 2px;
+  /*
+   * Windows' contrast mode would replace every colour, and with them go the
+   * picked cell and the icons. The game has a high contrast theme of its own.
+   */
+  forced-color-adjust: none;
 }
 
 /* Night is the default; the Theme setting swaps in day or high contrast.
