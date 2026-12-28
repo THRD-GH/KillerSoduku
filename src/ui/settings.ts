@@ -1,8 +1,9 @@
 import { NEW_POOL_SIZES, exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import type { KeypadSide, Settings, Theme } from '../game/storage.ts';
-import { clear, el, many } from '../kit/dom.ts';
+import { buildStamp, clear, el, many } from '../kit/dom.ts';
 import { openBackup, saveFile } from '../kit/stored.ts';
 import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
+import { askForUpdate } from '../kit/updates.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from './backgrounds.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -360,11 +361,20 @@ export function openSettings(ctx: AppContext): void {
       el('div', { class: 'tabs' }, save, load, file),
     );
 
+    const update = el('button', { class: 'btn', type: 'button' }, 'Check for updates');
+    update.addEventListener('click', () => void askForUpdate(update, toast));
+    const updateRow = stacked(
+      'This app',
+      `${buildStamp()}. This asks the site now, and restarts the app if there is a new version.`,
+      el('div', { class: 'tabs' }, update),
+    );
+
     const gameRows: HTMLElement[] = [
       poolRow,
       ...RULE_TOGGLES.map(toggleRow),
       stacked('Needs a hold', 'So a stray tap does nothing.', several(HOLDS)),
       dataRow,
+      updateRow,
     ];
     const highlights = several(HIGHLIGHTS);
     highlights.classList.add('fitted');
