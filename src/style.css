@@ -2053,15 +2053,14 @@ textarea {
 
 /* Digits already entered in this cage. */
 .calc .combo .d.placed {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 800;
   border-bottom: 2px solid var(--accent);
 }
 
 /* Digits that no empty cell of the cage can take. */
 .calc .combo .d.blocked {
-  color: var(--error);
-  opacity: 0.8;
+  color: var(--clash);
   border-bottom: 2px dotted var(--error);
 }
 
