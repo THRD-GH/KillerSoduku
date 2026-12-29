@@ -276,6 +276,9 @@ export class PlayScreen {
         onTap: (k) => this.tapDigit(k),
         onLong: (k) => this.forceDigit(k),
         onDouble: (k) => this.doubleDigit(k),
+        // Like the keys and the tally below it, typed on in a hurry. The other
+        // buttons are not quick: in a very low window a finger scrolls the page there.
+        quick: true,
       },
       keyIndex,
     );
@@ -285,6 +288,7 @@ export class PlayScreen {
       onTap: () => this.tapClear(),
       onLong: () => this.doClear(),
       doubleTap: false,
+      quick: true,
     });
 
     bindTap(this.tallyBox, {
@@ -293,6 +297,7 @@ export class PlayScreen {
       // Counting two cages in quick succession is two taps here, and must not
       // wipe the running total. Holding is the only way to clear it.
       doubleTap: false,
+      quick: true,
     });
     bindTap(this.timerBox, {
       onTap: () => {
@@ -415,6 +420,7 @@ export class PlayScreen {
           : this.doUndo(),
       onLong: () => this.doUndo(),
       doubleTap: false,
+      quick: true,
     });
     bindTap(this.redoBtn, {
       onTap: () =>
@@ -423,6 +429,7 @@ export class PlayScreen {
           : this.doRedo(),
       onLong: () => this.doRedo(),
       doubleTap: false,
+      quick: true,
     });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 
