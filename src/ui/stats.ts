@@ -116,7 +116,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
         'button',
         { class: 'statrow open', 'aria-label': `Resume ${displayPuzzleId(id)}` },
         el('span', {}, displayPuzzleId(id)),
-        el('span', { class: 'when' }, `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`),
+        el('span', { class: 'when what' }, `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`),
         el(
           'span',
           {

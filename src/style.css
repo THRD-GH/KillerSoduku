@@ -1887,6 +1887,50 @@ textarea {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 
+.unfinished-row .statrow.open > span {
+  white-space: nowrap;
+}
+
+/* On a phone the four do not fit side by side, and the belt broke into two or
+   three lines. It goes under the name there, in every row alike. */
+@media (max-width: 560px) {
+  .unfinished-row .statrow.open {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 1px 8px;
+    padding-block: 5px;
+    line-height: 1.3;
+  }
+
+  .unfinished-row .statrow .what {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+
+/* The panel is narrower than the page, and the first line in it is the longest:
+   a four-figure number, months ago, with hours on its clock. */
+@media (max-width: 389px) {
+  .unfinished-picker {
+    margin-inline: -6px;
+    padding-right: 0;
+  }
+
+  .unfinished-picker .statrow.open {
+    column-gap: 6px;
+    padding-inline: 5px;
+  }
+
+  .unfinished-picker .statrow .when {
+    font-size: 11px;
+  }
+}
+
+/* The narrowest phones have no room for letters that are all as wide as each other. */
+@media (max-width: 359px) {
+  .unfinished-picker .statrow .when {
+    font-family: var(--font-ui);
+  }
+}
+
 .calc-fields label {
   display: grid;
   grid-template-columns: auto 40px;

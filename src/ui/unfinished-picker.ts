@@ -27,7 +27,7 @@ export function openUnfinishedPicker(ctx: AppContext): void {
           'button',
           { class: 'statrow open', 'aria-label': `Resume ${displayPuzzleId(id)}` },
           el('span', {}, displayPuzzleId(id)),
-          el('span', { class: 'when' }, `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`),
+          el('span', { class: 'when what' }, `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`),
           /*
            * Two different clocks, and both are worth knowing: how long ago you
            * put it down, and how long you had spent on it when you did.
