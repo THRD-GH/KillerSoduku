@@ -276,7 +276,7 @@ export class PlayScreen {
         onTap: (k) => this.tapDigit(k),
         onLong: (k) => this.forceDigit(k),
         onDouble: (k) => this.doubleDigit(k),
-        // Like the keys and the tally below it, typed on in a hurry. The other
+        // Pressed in a hurry, like the keys and the tally below it, and Sum. The other
         // buttons are not quick: in a very low window a finger scrolls the page there.
         quick: true,
       },
@@ -434,7 +434,7 @@ export class PlayScreen {
     this.undoPair.append(this.undoBtn, this.redoBtn);
 
     const sum = el('button', { class: 'btn aid' }, 'Sum');
-    sum.addEventListener('click', () => this.openCalculator());
+    bindTap(sum, { onTap: () => this.openCalculator(), quick: true });
 
     const restart = this.restartBtn;
     restart.addEventListener('click', () =>

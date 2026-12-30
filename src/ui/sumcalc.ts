@@ -3,6 +3,7 @@ import { bit, maskToDigits } from '../core/grid.ts';
 import { el } from '../kit/dom.ts';
 import { transparencyIcon } from './icons.ts';
 import { openOverlay } from '../kit/panels.ts';
+import { bindTap } from '../kit/taps.ts';
 
 type DigitState = 'neutral' | 'include' | 'exclude';
 
@@ -110,21 +111,62 @@ export function openSumCalculator(opts: SumCalcOptions): void {
      */
     const struck = new Set<number>();
     let remaining: number[] = [];
+    /** Whether the sum and cell count asked about are still those of the cage. */
+    let thisCage = false;
 
     const digitButtons: HTMLButtonElement[] = [];
     for (let d = 1; d <= 9; d++) {
-      const b = el('button', { class: classFor(d) }, String(d));
-      b.addEventListener('click', () => {
-        // Ruling a digit out is the common move, so it comes first:
-        // neutral -> exclude -> include -> neutral.
-        state[d] =
-          state[d] === 'neutral' ? 'exclude' : state[d] === 'exclude' ? 'include' : 'neutral';
-        b.className = classFor(d);
-        run();
-      });
+      const b = el('button', { class: classFor(d), 'data-digit': d }, String(d));
       digitButtons.push(b);
       digitRow.append(b);
     }
+
+    /*
+     * Everything pressed in here is quick, as the keypad on the play page is: a
+     * finger that slides a little as it lifts makes no click, and the press was lost.
+     */
+    bindTap(
+      digitRow,
+      {
+        onTap: (d) => {
+          // Ruling a digit out is the common move, so it comes first:
+          // neutral -> exclude -> include -> neutral.
+          state[d] =
+            state[d] === 'neutral' ? 'exclude' : state[d] === 'exclude' ? 'include' : 'neutral';
+          digitButtons[d - 1].className = classFor(d);
+          run();
+        },
+        quick: true,
+      },
+      (node) => Number(node.closest<HTMLElement>('[data-digit]')?.dataset.digit ?? -1),
+    );
+
+    /** What is left once the struck rows are out, and whether [Auto] can write it. */
+    const weigh = (): void => {
+      remaining = lastMatches.filter((m) => !struck.has(m));
+      // Only an answer about this cage goes into it. Another sum or cell count, or
+      // a combination without a digit the cage already has, is a different question.
+      autoBtn.disabled = !(
+        opts.onAuto !== undefined &&
+        thisCage &&
+        remaining.length === 1 &&
+        (remaining[0] & placed) === placed
+      );
+    };
+
+    /** Strike a combination off, or take the strike back. Only its own row changes, so the keyboard stays on it. */
+    const toggle = (mask: number): void => {
+      const row = results.querySelector(`[data-mask="${mask}"]`);
+      if (row === null) return;
+      if (struck.has(mask)) struck.delete(mask);
+      else struck.add(mask);
+      row.classList.toggle('struck', struck.has(mask));
+      weigh();
+    };
+    // On the list and by combination, because the rows are drawn anew whenever a digit changes.
+    bindTap(results, { onTap: toggle, quick: true }, (node) =>
+      Number(node.closest<HTMLElement>('[data-mask]')?.dataset.mask ?? -1),
+    );
 
     const run = (): void => {
       const size = Math.max(1, Math.min(9, Number(sizeInput.value) || 0));
@@ -155,6 +197,7 @@ export function openSumCalculator(opts: SumCalcOptions): void {
           for (const mask of lastMatches) {
             const row = el('div', {
               class: struck.has(mask) ? 'combo struck' : 'combo',
+              'data-mask': mask,
               role: 'button',
               tabindex: 0,
               title: 'Tap to rule this combination out',
@@ -177,16 +220,10 @@ export function openSumCalculator(opts: SumCalcOptions): void {
                 ),
               );
             }
-            const toggle = (): void => {
-              if (struck.has(mask)) struck.delete(mask);
-              else struck.add(mask);
-              run();
-            };
-            row.addEventListener('click', toggle);
             row.addEventListener('keydown', (e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                toggle();
+                toggle(mask);
               }
             });
             results.append(row);
@@ -194,16 +231,8 @@ export function openSumCalculator(opts: SumCalcOptions): void {
         }
       }
 
-      remaining = lastMatches.filter((m) => !struck.has(m));
-      // Only an answer about this cage goes into it. Another sum or cell count, or
-      // a combination without a digit the cage already has, is a different question.
-      const thisCage = size === opts.size && sum === opts.sum;
-      autoBtn.disabled = !(
-        opts.onAuto !== undefined &&
-        thisCage &&
-        remaining.length === 1 &&
-        (remaining[0] & placed) === placed
-      );
+      thisCage = size === opts.size && sum === opts.sum;
+      weigh();
       holdHeight();
     };
 
@@ -226,6 +255,8 @@ export function openSumCalculator(opts: SumCalcOptions): void {
       // border-box, so the two edges have to be added back.
       floor = Math.max(floor, results.scrollHeight + 2);
       results.style.height = `${floor}px`;
+      // `quick` lets nothing scroll from the list. One that is longer than its box has to.
+      results.style.touchAction = results.scrollHeight > results.clientHeight ? 'pan-y' : 'none';
     };
 
     sumInput.addEventListener('input', run);
@@ -252,23 +283,30 @@ export function openSumCalculator(opts: SumCalcOptions): void {
     });
 
     const back = el('button', { class: 'btn' }, 'Back');
-    back.addEventListener('click', close);
-    autoBtn.addEventListener('click', () => {
-      if (remaining.length !== 1) return;
-      opts.onAuto?.(remaining[0]);
-      close();
+    bindTap(back, { onTap: close, quick: true });
+    bindTap(autoBtn, {
+      onTap: () => {
+        // A finger can be heard on a disabled button too, where a click was not.
+        if (autoBtn.disabled) return;
+        opts.onAuto?.(remaining[0]);
+        close();
+      },
+      quick: true,
     });
 
     const reset = el('button', { class: 'btn' }, 'Reset');
     // Back to the opening state, which keeps the cage's own digits required —
     // those are facts about the board, not a filter the player chose.
-    reset.addEventListener('click', () => {
-      for (let d = 1; d <= 9; d++) {
-        state[d] = placed & bit(d) ? 'include' : 'neutral';
-        digitButtons[d - 1].className = classFor(d);
-      }
-      struck.clear();
-      run();
+    bindTap(reset, {
+      onTap: () => {
+        for (let d = 1; d <= 9; d++) {
+          state[d] = placed & bit(d) ? 'include' : 'neutral';
+          digitButtons[d - 1].className = classFor(d);
+        }
+        struck.clear();
+        run();
+      },
+      quick: true,
     });
 
     const panel = el(
