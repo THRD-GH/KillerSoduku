@@ -12,11 +12,13 @@ import {
   streak,
   totalStats,
 } from '../game/storage.ts';
-import { clear, el, formatDate, formatTime, many, timeAgo } from '../kit/dom.ts';
+import { clear, el, formatDate, formatTime, many } from '../kit/dom.ts';
+import { foldIcon } from '../kit/icons.ts';
 import { confirmDialog, toast } from '../kit/panels.ts';
-import { binIcon, foldIcon, homeIcon } from './icons.ts';
+import { homeIcon } from './icons.ts';
 import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
+import { unfinishedList } from './unfinished-picker.ts';
 
 /**
  * Personal history per level and pool. Pink rows are used up, green rows are
@@ -64,8 +66,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
    */
   let showUnfinished = true;
   const unfinishedTab = el('button', { class: 'btn wide' });
-  const unfinishedSummary = el('p', { class: 'summary' });
-  const unfinishedRows = el('div', {});
+  const unfinished = el('div', {});
   const levelTabs = el('div', { class: 'tabs' });
   const sourceTabs = el('div', { class: 'tabs' });
   const summary = el('p', { class: 'summary' });
@@ -102,68 +103,6 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     totals.append(el('p', { class: 'spread' }, spread));
   };
 
-  /** The same saved games as on the main page, in the same order. */
-  const drawUnfinished = (): void => {
-    const games = allSaves();
-    unfinishedSummary.textContent =
-      games.length === 0
-        ? 'No unfinished games.'
-        : `${many(games.length, 'unfinished game')}. Tap one to pick it up.`;
-
-    clear(unfinishedRows);
-    for (const { id, savedAt: touched, hints, checks } of games) {
-      const row = el(
-        'button',
-        { class: 'statrow open', 'aria-label': `Resume ${displayPuzzleId(id)}` },
-        el('span', {}, displayPuzzleId(id)),
-        el('span', { class: 'when what' }, `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`),
-        el(
-          'span',
-          {
-            // Bold: this is the column the list is scanned by.
-            class: 'when since',
-            // The exact date is a hover away, for when "3 weeks ago" is not enough.
-            title: touched === undefined ? undefined : formatDate(touched),
-          },
-          touched === undefined ? '' : timeAgo(touched),
-        ),
-        el('span', { class: 'when' }, `${hints}h ${checks}c`),
-      );
-      row.addEventListener('click', () => ctx.playPuzzle(id));
-
-      const drop = el(
-        'button',
-        {
-          class: 'rowx',
-          'aria-label': `Reset ${displayPuzzleId(id)}`,
-          title: 'Reset this puzzle',
-        },
-        binIcon(),
-      );
-      drop.addEventListener('click', () =>
-        confirmDialog(
-          `Reset ${displayPuzzleId(id)}? ` +
-            (ctx.history[formatPuzzleId(id)]?.finished
-              ? 'Its progress goes. Your best time stays.'
-              : 'Its progress goes, and it is back in the pool as unplayed.'),
-          () => {
-            forget(id);
-            draw();
-            toast(`${displayPuzzleId(id)} reset`);
-          },
-          'Reset',
-        ),
-      );
-
-      unfinishedRows.append(el('div', { class: 'unfinished-row' }, row, drop));
-    }
-  };
-
-  /** Throw an unfinished game away. */
-  const forget = (id: PuzzleId): void => {
-    ctx.history = changeHistory((history) => discardGame(history, id));
-  };
-
   /** Make a puzzle that has been played one to play again. Its time stays. */
   const putBack = (id: PuzzleId): void => {
     ctx.history = changeHistory((history) => releasePuzzle(history, id));
@@ -187,10 +126,10 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     );
     unfinishedTab.setAttribute('aria-expanded', String(showUnfinished));
     unfinishedTab.classList.toggle('primary', showUnfinished);
-    unfinishedSummary.hidden = !showUnfinished;
-    unfinishedRows.hidden = !showUnfinished;
+    unfinished.hidden = !showUnfinished;
     resetAll.hidden = !showUnfinished || unfinishedCount === 0;
-    drawUnfinished();
+    // The list of the main page, with the hints and checks each game has taken.
+    unfinished.replaceChildren(unfinishedList(ctx, ({ hints, checks }) => ({ done: `${hints}h ${checks}c` }), draw));
 
     clear(levelTabs);
     for (const l of LEVELS) {
@@ -300,7 +239,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
         ? 'Reset the unfinished game? Its progress goes. A best time stays.'
         : `Reset all ${games.length} unfinished games? Their progress goes. Your best times stay.`,
       () => {
-        for (const { id } of games) forget(id);
+        ctx.history = changeHistory((history) => games.reduce((left, { id }) => discardGame(left, id), history));
         draw();
         toast(`${many(games.length, 'game')} reset`);
       },
@@ -321,8 +260,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     el('div', { class: 'titlebar' }, back, el('span', { class: 'id' }, 'STATS'), home),
     totals,
     unfinishedTab,
-    unfinishedSummary,
-    unfinishedRows,
+    unfinished,
     resetAll,
     el('p', { class: 'section-label' }, 'By level and pool'),
     levelTabs,

@@ -1,6 +1,7 @@
 import type { Level, Puzzle, PuzzleId, Source } from '../core/types.ts';
 import { dayNumber, daysWith } from '../kit/days.ts';
 import { read, write } from '../kit/stored.ts';
+import type { Theme, ThemeSettings } from '../kit/theme.ts';
 import { GENERATOR_VERSION } from '../core/generator.ts';
 import { formatPuzzleId } from '../core/types.ts';
 
@@ -31,11 +32,6 @@ export const NEW_POOL_SIZE = 500;
  */
 export const NEW_POOL_SIZES = [500, 1000, 2500, 5000] as const;
 
-export type Theme = 'night' | 'day' | 'contrast';
-
-/** The two dark themes: the ones the button on the bar can bring back. */
-export type DarkTheme = Exclude<Theme, 'day'>;
-
 /** Which side of the controls the number keys sit on. */
 export type KeypadSide = 'left' | 'right';
 
@@ -50,7 +46,7 @@ export interface Settings {
    * The dark theme last in use, however it was chosen, so the button on the
    * bar gives a player on High contrast that one back rather than Night.
    */
-  darkTheme: DarkTheme;
+  darkTheme: ThemeSettings['darkTheme'];
   /**
    * Which way round the numbers and the other buttons are under the board: the
    * side the numbers are on. The name is from when it said both things.
@@ -194,7 +190,7 @@ export const loadSettings = (): Settings => {
         : 'day');
   // A dark theme in use is the one last used, whatever was stored: settings
   // saved before this one existed have only the theme to go by.
-  const darkTheme: DarkTheme =
+  const darkTheme: ThemeSettings['darkTheme'] =
     theme !== 'day' ? theme : stored.darkTheme === 'contrast' ? 'contrast' : DEFAULT_SETTINGS.darkTheme;
   // 'hand' named the same choice — which side to put the keypad on.
   const keypadSide: KeypadSide = stored.keypadSide ?? stored.hand ?? DEFAULT_SETTINGS.keypadSide;
@@ -228,10 +224,6 @@ export const loadSettings = (): Settings => {
 export const saveSettings = (s: Settings): void => {
   write(KEY.settings, s);
 };
-
-/** What the button on the bar does next: day from either dark theme, and back to the dark one last in use. */
-export const nextTheme = (settings: Pick<Settings, 'theme' | 'darkTheme'>): Theme =>
-  settings.theme === 'day' ? settings.darkTheme : 'day';
 
 /**
  * The generated pool was once called 'random' and keyed "3-R10"; it is now

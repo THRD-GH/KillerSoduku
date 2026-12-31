@@ -1704,7 +1704,7 @@ textarea {
   height: 0.7em;
 }
 
-/* Unfinished games: the row picks the game up, the ✕ resets it. */
+/* Unfinished games: the row picks the game up, the bin throws it away. */
 .unfinished-row {
   display: flex;
   gap: 5px;
@@ -1877,13 +1877,18 @@ textarea {
   gap: 5px;
 }
 
-.unfinished-picker {
+/* On Stats the list is as long as it is, a gap below its line. In the panel it scrolls. */
+.screen .unfinished-picker {
+  margin-top: 16px;
+}
+
+:where(.panel) .unfinished-picker {
   max-height: min(52dvh, 420px);
   overflow-y: auto;
   padding-right: 2px;
 }
 
-.unfinished-picker .statrow.open {
+:where(.panel) .unfinished-picker .statrow.open {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 
@@ -1909,24 +1914,24 @@ textarea {
 /* The panel is narrower than the page, and the first line in it is the longest:
    a four-figure number, months ago, with hours on its clock. */
 @media (max-width: 389px) {
-  .unfinished-picker {
+  :where(.panel) .unfinished-picker {
     margin-inline: -6px;
     padding-right: 0;
   }
 
-  .unfinished-picker .statrow.open {
+  :where(.panel) .unfinished-picker .statrow.open {
     column-gap: 6px;
     padding-inline: 5px;
   }
 
-  .unfinished-picker .statrow .when {
+  :where(.panel) .unfinished-picker .statrow .when {
     font-size: 11px;
   }
 }
 
 /* The narrowest phones have no room for letters that are all as wide as each other. */
 @media (max-width: 359px) {
-  .unfinished-picker .statrow .when {
+  :where(.panel) .unfinished-picker .statrow .when {
     font-family: var(--font-ui);
   }
 }

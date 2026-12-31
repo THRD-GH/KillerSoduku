@@ -7,6 +7,8 @@ import { callOff, getPuzzle, prepare } from './game/generate.ts';
 import { packCounts } from './game/packs.ts';
 import { backWith } from './kit/back.ts';
 import { showTheme, start } from './kit/page.ts';
+import { paintThemeToggles } from './kit/theme.ts';
+import type { Theme } from './kit/theme.ts';
 import { openOverlay, overlaysOpen, toast } from './kit/panels.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { screenChanged } from './kit/taps.ts';
@@ -25,14 +27,13 @@ import {
   saveSettings,
   unplayedNumbers,
 } from './game/storage.ts';
-import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
+import type { History, SavedGame, Settings } from './game/storage.ts';
 import { clear, el } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
 import { buildStats } from './ui/stats.ts';
-import { paintThemeToggles } from './ui/theme-toggle.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
 import { applyBackground } from './ui/backgrounds.ts';

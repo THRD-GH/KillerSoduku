@@ -1,87 +1,67 @@
 import { LEVEL_NAMES } from '../core/generator.ts';
-import { displayPuzzleId, sourceLabel } from '../core/types.ts';
+import { displayPuzzleId, formatPuzzleId, sourceLabel } from '../core/types.ts';
 import { allSaves, changeHistory, discardGame } from '../game/storage.ts';
+import type { SavedGame } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
-import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
-import { binIcon } from './icons.ts';
-import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
+import { el } from '../kit/dom.ts';
+import { openOverlay } from '../kit/panels.ts';
+import { unfinishedGames } from '../kit/unfinished.ts';
+import type { UnfinishedGame } from '../kit/unfinished.ts';
+
+/**
+ * The unfinished games, for the panel and for Stats. `last` is what stands at
+ * the end of a row, and `gone` is told how many are left when one has been
+ * thrown away. `leave` closes what the list is in when a game is picked up.
+ */
+export function unfinishedList(
+  ctx: AppContext,
+  last: (saved: SavedGame) => Pick<UnfinishedGame, 'elapsedMs' | 'done'>,
+  gone: (left: number) => void,
+  leave: () => void = () => {},
+): HTMLElement {
+  return unfinishedGames(
+    () =>
+      allSaves().map((saved) => {
+        const { id, savedAt } = saved;
+        const name = displayPuzzleId(id);
+        return {
+          name,
+          what: `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`,
+          savedAt,
+          ...last(saved),
+          question:
+            `Throw away ${name}? ` +
+            (ctx.history[formatPuzzleId(id)]?.finished
+              ? 'Its progress goes. Your best time stays.'
+              : 'Its progress goes, and it is back in the pool as unplayed.'),
+          resume: () => {
+            leave();
+            ctx.playPuzzle(id);
+          },
+          discard: () => {
+            ctx.history = changeHistory((history) => discardGame(history, id));
+          },
+        };
+      }),
+    gone,
+  );
+}
 
 /** Pick up or discard any parked game without going through Stats. */
 export function openUnfinishedPicker(ctx: AppContext): void {
   openOverlay((close) => {
-    const summary = el('p', { class: 'summary' });
-    const rows = el('div', { class: 'unfinished-picker' });
-
-    const draw = (): void => {
-      const saves = allSaves();
-      // What a row does belongs in the description, not repeated down the list.
-      // The ordering does not: the times are right there in the rows.
-      summary.textContent =
-        `${saves.length} unfinished ${saves.length === 1 ? 'game' : 'games'}. ` +
-        'Tap one to pick it up again, or the bin to reset it to unplayed.';
-      clear(rows);
-
-      for (const saved of saves) {
-        const id = saved.id;
-        const resume = el(
-          'button',
-          { class: 'statrow open', 'aria-label': `Resume ${displayPuzzleId(id)}` },
-          el('span', {}, displayPuzzleId(id)),
-          el('span', { class: 'when what' }, `${LEVEL_NAMES[id.level]} · ${sourceLabel(id.source)}`),
-          /*
-           * Two different clocks, and both are worth knowing: how long ago you
-           * put it down, and how long you had spent on it when you did.
-           */
-          el(
-            'span',
-            {
-              // Bold: this is the column the list is scanned by.
-              class: 'when since',
-              title: saved.savedAt === undefined ? undefined : formatDate(saved.savedAt),
-            },
-            saved.savedAt === undefined ? '' : timeAgo(saved.savedAt),
-          ),
-          // Bracketed, so it does not read as another point in time next to
-          // the one beside it: this is how long the puzzle has taken so far.
-          el('span', { class: 'when' }, `(${formatTime(saved.elapsedMs)})`),
-        );
-        resume.addEventListener('click', () => {
-          close();
-          ctx.playPuzzle(id);
-        });
-
-        const reset = el(
-          'button',
-          { class: 'rowx', 'aria-label': `Reset ${displayPuzzleId(id)} to unplayed`, title: 'Reset to unplayed' },
-          binIcon(),
-        );
-        reset.addEventListener('click', () => {
-          confirmDialog(
-            `Reset ${displayPuzzleId(id)}? Its progress will be discarded and the puzzle will return to the unplayed pool.`,
-            () => {
-              ctx.history = changeHistory((history) => discardGame(history, id));
-              // The page behind counts both the games and what is left to play.
-              ctx.refreshMenu();
-              draw();
-              toast(`${displayPuzzleId(id)} reset to unplayed`);
-              if (allSaves().length === 0) close();
-            },
-            'Reset',
-          );
-        });
-        rows.append(el('div', { class: 'unfinished-row' }, resume, reset));
-      }
+    const gone = (left: number): void => {
+      // The page behind counts both the games and what is left to play.
+      ctx.refreshMenu();
+      if (left === 0) close();
     };
-
     const done = el('button', { class: 'btn wide' }, 'Close');
     done.addEventListener('click', close);
-    draw();
     return el(
       'div',
       { class: 'panel' },
       el('h2', {}, 'Unfinished games'),
-      summary,
-      rows,
+      unfinishedList(ctx, ({ elapsedMs }) => ({ elapsedMs }), gone, close),
       el('div', { class: 'panel-footer' }, done),
     );
   });
