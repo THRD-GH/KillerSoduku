@@ -9,6 +9,7 @@ import { backWith } from './kit/back.ts';
 import { showTheme, start } from './kit/page.ts';
 import { paintThemeToggles } from './kit/theme.ts';
 import type { Theme } from './kit/theme.ts';
+import { many } from './kit/words.ts';
 import { openOverlay, overlaysOpen, toast } from './kit/panels.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { screenChanged } from './kit/taps.ts';
@@ -116,8 +117,7 @@ class App implements AppContext {
     // Said once, and only when there was something to say.
     if (forgotten > 0) {
       toast(
-        `New puzzles have been regenerated. ${forgotten} played ` +
-          `${forgotten === 1 ? 'grid is' : 'grids are'} no longer in the pool.`,
+        `New puzzles have been regenerated. ${many(forgotten, 'played grid is', 'played grids are')} no longer in the pool.`,
       );
     }
   }
@@ -444,8 +444,7 @@ class App implements AppContext {
 }
 
 const broughtLine = (counts: { history: number; saves: number }): string =>
-  `Brought over ${counts.history} puzzle${counts.history === 1 ? '' : 's'}` +
-  ` and ${counts.saves} unfinished game${counts.saves === 1 ? '' : 's'}`;
+  `Brought over ${many(counts.history, 'puzzle')} and ${many(counts.saves, 'unfinished game')}`;
 
 /*
  * Starting up is now three thoughts, in order.

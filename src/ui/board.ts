@@ -4,6 +4,7 @@ import type { Settings } from '../game/storage.ts';
 import { cageOutlinePath } from './cage-outline.ts';
 import type { Notch } from './cage-outline.ts';
 import { el } from '../kit/dom.ts';
+import { many } from '../kit/words.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -224,7 +225,7 @@ export class Board {
             : 'empty';
       node.root.setAttribute(
         'aria-label',
-        `R${rowOf(i) + 1}C${colOf(i) + 1}, cage ${cage.sum} in ${cage.cells.length} cells, ${content}`,
+        `R${rowOf(i) + 1}C${colOf(i) + 1}, cage ${cage.sum} in ${many(cage.cells.length, 'cell')}, ${content}`,
       );
       node.root.setAttribute('aria-selected', String(i === sel));
       // Roving tabindex: tabbing into the board lands on the live cell.

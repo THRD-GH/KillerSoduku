@@ -8,6 +8,7 @@ import { numberPicker } from '../kit/number-picker.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
+import { resumeWords } from '../kit/unfinished.ts';
 import { belt } from './belt.ts';
 import type { AppContext } from './app-context.ts';
 import { openLevelInfo } from './level-info.ts';
@@ -67,8 +68,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   finishedBtn.hidden = finished === null;
   resumeActions.hidden = resumeBtn.hidden && finishedBtn.hidden;
   screen.classList.toggle('two-buttons', !resumeBtn.hidden && !finishedBtn.hidden);
-  resumeBtn.textContent =
-    parked.length === 1 ? `Resume ${displayPuzzleId(parked[0].id)}` : `${parked.length} unfinished games`;
+  resumeBtn.textContent = resumeWords(parked.map(({ id }) => displayPuzzleId(id)));
   resumeBtn.addEventListener('click', () => {
     const saves = allSaves();
     if (saves.length === 1) ctx.playPuzzle(saves[0].id);

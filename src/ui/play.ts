@@ -23,7 +23,7 @@ import {
 import type { SavedGame } from '../game/storage.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
-import { clear, el, formatTime, many, shortTime } from '../kit/dom.ts';
+import { clear, el, formatTime, shortTime } from '../kit/dom.ts';
 import { keepClear } from '../kit/keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { cellName, describeTechnique } from './explain.ts';
@@ -33,6 +33,8 @@ import { homeIcon, thumbIcon, undoArrow } from './icons.ts';
 import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
 import { fireworks } from '../kit/fireworks.ts';
+import { sayRemoved } from '../kit/unfinished.ts';
+import { many, word } from '../kit/words.ts';
 import { openSumCalculator } from './sumcalc.ts';
 import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';
@@ -512,7 +514,7 @@ export class PlayScreen {
       return;
     }
     const tidied = this.game.forceDigit(this.game.selected, digit, this.ctx.settings);
-    if (tidied > 0) toast(`Removed ${digit} from ${tidied} cell${tidied === 1 ? '' : 's'}`);
+    if (tidied > 0) toast(`Removed ${digit} from ${many(tidied, 'cell')}`);
     this.afterMove();
   }
 
@@ -546,7 +548,7 @@ export class PlayScreen {
     }
     // Knowing a digit is wrong is only half of it — everything built on top of
     // it is suspect too, and undoing by hand means guessing how far back to go.
-    this.offerRewind(`${wrong} wrong ${wrong === 1 ? 'entry' : 'entries'}`);
+    this.offerRewind(many(wrong, 'wrong entry', 'wrong entries'));
   }
 
   /** Offer to wind the board back to before the first wrong entry. */
@@ -583,11 +585,7 @@ export class PlayScreen {
     this.recentTaps.length = 0;
     this.render();
     this.scheduleSave();
-    toast(
-      steps === 0
-        ? 'Nothing wrong to wind back'
-        : `Wound back ${steps} move${steps === 1 ? '' : 's'}`,
-    );
+    toast(steps === 0 ? 'Nothing wrong to wind back' : `Wound back ${many(steps, 'move')}`);
   }
 
   /**
@@ -603,11 +601,7 @@ export class PlayScreen {
      */
     const wrong = this.game.wrongCount();
     if (wrong > 0) {
-      toast(
-        wrong === 1
-          ? 'One entry is wrong. Check shows which one.'
-          : `${wrong} entries are wrong. Check shows which ones.`,
-      );
+      toast(`${many(wrong, 'entry is', 'entries are')} wrong. Check shows which ${word(wrong, 'one')}.`);
       return;
     }
 
@@ -1140,11 +1134,7 @@ export class PlayScreen {
     this.storedAt = savedAt ?? this.storedAt;
     if (gone.length === 0) return;
     this.ctx.history = changeHistory((history) => gone.reduce(discardGame, history));
-    toast(
-      `Only ${MAX_SAVES} unfinished games are kept. The oldest` +
-        (gone.length === 1 ? `, ${displayPuzzleId(gone[0])}, was removed.` : ` ${gone.length} were removed.`),
-      5000,
-    );
+    sayRemoved(gone.map((id) => displayPuzzleId(id)), MAX_SAVES);
   }
 
   /**

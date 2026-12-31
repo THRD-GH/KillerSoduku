@@ -7,15 +7,12 @@ import { UNITS } from '../core/grid.ts';
 import type { Cage } from '../core/types.ts';
 import type { HintOffer } from '../game/state.ts';
 import type { HintStep } from '../kit/hint.ts';
+import { aNumber, list, many, word } from '../kit/words.ts';
 import { cellName, describeTechnique } from './explain.ts';
 
 type Step = HintStep<CageRule>;
 type RuleStep = Extract<Step, { technique: 'rule' }>;
 
-const list = (parts: (string | number)[], last: 'and' | 'or' = 'and'): string =>
-  parts.length < 2 ? String(parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} ${last} ${parts[parts.length - 1]}`;
-
-const one = (digit: number): string => (digit === 8 ? 'an 8' : `a ${digit}`);
 const cellsOf = (cells: number[]): string => list(cells.map(cellName));
 const cageOf = (cage: Cage): string => `the cage of ${cage.sum} at ${cellName(cage.cells[0])}`;
 const same = (a: number[], b: number[]): boolean => a.length === b.length && a.every((c) => b.includes(c));
@@ -23,9 +20,8 @@ const start = (words: string): string => words[0].toUpperCase() + words.slice(1)
 
 /** "row 4", or "rows 1, 2 and 5". Units of one kind only. */
 const unitsOf = (units: number[]): string => {
-  const kind = ['row', 'column', 'box'][Math.floor(units[0] / 9)];
-  const many = units.length < 2 ? '' : kind === 'box' ? 'es' : 's';
-  return `${kind}${many} ${list(units.map((u) => (u % 9) + 1))}`;
+  const [one, more] = [['row', 'rows'], ['column', 'columns'], ['box', 'boxes']][Math.floor(units[0] / 9)];
+  return `${word(units.length, one, more)} ${list(units.map((u) => (u % 9) + 1))}`;
 };
 
 /** Every set of one to eight rows, of columns and of boxes, the smallest first. */
@@ -46,7 +42,7 @@ function split(region: number[], cages: Cage[]): { cells: Set<number>; within: C
 }
 
 const totals = (region: number[]): string =>
-  `${start(unitsOf(region))} ${region.length === 1 ? 'adds' : 'add'} up to ${45 * region.length}`;
+  `${start(unitsOf(region))} ${word(region.length, 'adds', 'add')} up to ${45 * region.length}`;
 const make = (cells: number[], sum: number): string =>
   cells.length === 1 ? `${cellName(cells[0])} is ${sum}` : `${cellsOf(cells)} together make ${sum}`;
 
@@ -60,7 +56,7 @@ function whyTotal(cells: number[], sum: number, cages: Cage[]): string {
     }
     if (same(reaching.filter((c) => !inside.has(c)), cells)) {
       const all = [...within, ...across].reduce((total, cage) => total + cage.sum, 0);
-      return `${totals(region)}, and all the cages that touch ${region.length === 1 ? 'it' : 'them'} to ${all}. The difference is what lies outside, so ${make(cells, sum)}.`;
+      return `${totals(region)}, and all the cages that touch ${word(region.length, 'it', 'them')} to ${all}. The difference is what lies outside, so ${make(cells, sum)}.`;
     }
   }
   return `By the rule of 45, ${make(cells, sum)}.`;
@@ -69,7 +65,7 @@ function whyTotal(cells: number[], sum: number, cages: Cage[]): string {
 /** Where the difference between two groups of cells comes from. */
 function whyDifference({ plus, minus, total }: NonNullable<CageRule['signed']>, cages: Cage[]): string {
   const more = total === 0 ? 'as much as' : `${Math.abs(total)} ${total > 0 ? 'more' : 'less'} than`;
-  const verdict = `${cellsOf(plus)} ${plus.length > 1 ? 'together make' : 'is'} ${more} ${cellsOf(minus)}`;
+  const verdict = `${cellsOf(plus)} ${word(plus.length, 'is', 'together make')} ${more} ${cellsOf(minus)}`;
   for (const region of REGIONS) {
     const { cells: inside, across } = split(region, cages);
     for (const cage of across) {
@@ -108,7 +104,7 @@ function byRule(step: RuleStep, cages: Cage[]): string {
     case 'cage locking':
       if (step.cells.every((c) => !own[0].cells.includes(c))) {
         const held = [...new Set(step.out.map(([, digit]) => digit))].sort();
-        return `However ${cageOf(own[0])} is filled, it has ${list(held.map(one))} in it. So ${so}.`;
+        return `However ${cageOf(own[0])} is filled, it has ${list(held.map(aNumber))} in it. So ${so}.`;
       }
       return `However ${cageOf(own[0])} is filled, ${so}.`;
     case 'cage combinations':
@@ -131,7 +127,7 @@ function reason(step: Step, cages: Cage[]): string {
   const out = clears.length > 0 ? unitsOf(clears) : '';
   switch (step.technique) {
     case 'hidden single':
-      return `In ${inside} only ${cellName(cells[0])} can still take ${one(digits[0])}.`;
+      return `In ${inside} only ${cellName(cells[0])} can still take ${aNumber(digits[0])}.`;
     case 'naked single':
       return `The other eight digits are already in the row, column, box or cage of ${cellName(cells[0])}.`;
     case 'locked candidates':
@@ -168,7 +164,7 @@ export function hintText(offer: HintOffer, cages: Cage[]): { title: string; answ
   const why = reason(first, cages);
   return {
     title: titleOf(first),
-    answer: steps > 1 ? `${answer} It takes ${steps} steps to get there.` : answer,
+    answer: steps > 1 ? `${answer} It takes ${many(steps, 'step')} to get there.` : answer,
     why: steps > 1 ? `First: ${why}` : why,
   };
 }

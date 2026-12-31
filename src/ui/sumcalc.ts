@@ -4,6 +4,7 @@ import { el } from '../kit/dom.ts';
 import { transparencyIcon } from '../kit/icons.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
+import { many } from '../kit/words.ts';
 
 type DigitState = 'neutral' | 'include' | 'exclude';
 
@@ -184,7 +185,7 @@ export function openSumCalculator(opts: SumCalcOptions): void {
           el(
             'div',
             { class: 'none' },
-            `${size} digit${size === 1 ? '' : 's'} cannot total ${sum} ` +
+            `${many(size, 'digit')} cannot total ${sum} ` +
               `(range ${minSum(size)} to ${maxSum(size)}).`,
           ),
         );

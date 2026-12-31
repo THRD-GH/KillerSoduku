@@ -4,7 +4,6 @@ import { SOURCES, displayPuzzleId, formatPuzzleId, sourceLabel } from '../core/t
 import {
   allSaves,
   changeHistory,
-  discardGame,
   levelStats,
   loadHistory,
   releasePuzzle,
@@ -12,13 +11,15 @@ import {
   streak,
   totalStats,
 } from '../game/storage.ts';
-import { clear, el, formatDate, formatTime, many } from '../kit/dom.ts';
+import { clear, el, formatDate, formatTime } from '../kit/dom.ts';
 import { foldIcon } from '../kit/icons.ts';
 import { confirmDialog, toast } from '../kit/panels.ts';
 import { homeIcon } from './icons.ts';
 import { bindTap } from '../kit/taps.ts';
+import { throwAllAway, unfinishedGames } from '../kit/unfinished.ts';
+import { word } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
-import { unfinishedList } from './unfinished-picker.ts';
+import { unfinished } from './unfinished-picker.ts';
 
 /**
  * Personal history per level and pool. Pink rows are used up, green rows are
@@ -66,7 +67,9 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
    */
   let showUnfinished = true;
   const unfinishedTab = el('button', { class: 'btn wide' });
-  const unfinished = el('div', {});
+  const unfinishedBox = el('div', {});
+  /** The list of the main page, with the hints and checks each game has taken. */
+  const games = () => unfinished(ctx, ({ hints, checks }) => ({ done: `${hints}h ${checks}c` }));
   const levelTabs = el('div', { class: 'tabs' });
   const sourceTabs = el('div', { class: 'tabs' });
   const summary = el('p', { class: 'summary' });
@@ -94,8 +97,8 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
         t.best === null ? 'best' : `best · ${t.best.id}`,
       ),
       tile(String(streak()), 'day streak'),
-      tile(String(t.hints), t.hints === 1 ? 'hint' : 'hints'),
-      tile(String(t.checks), t.checks === 1 ? 'check' : 'checks'),
+      tile(String(t.hints), word(t.hints, 'hint')),
+      tile(String(t.checks), word(t.checks, 'check')),
     );
 
     // Where the solving has actually happened, at a glance.
@@ -126,10 +129,9 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     );
     unfinishedTab.setAttribute('aria-expanded', String(showUnfinished));
     unfinishedTab.classList.toggle('primary', showUnfinished);
-    unfinished.hidden = !showUnfinished;
-    resetAll.hidden = !showUnfinished || unfinishedCount === 0;
-    // The list of the main page, with the hints and checks each game has taken.
-    unfinished.replaceChildren(unfinishedList(ctx, ({ hints, checks }) => ({ done: `${hints}h ${checks}c` }), draw));
+    unfinishedBox.hidden = !showUnfinished;
+    throwAll.hidden = !showUnfinished || unfinishedCount === 0;
+    unfinishedBox.replaceChildren(unfinishedGames(games, draw));
 
     clear(levelTabs);
     for (const l of LEVELS) {
@@ -227,25 +229,7 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     ),
   );
 
-  const resetAll = el('button', { class: 'btn wide' }, 'Reset all unfinished');
-  resetAll.addEventListener('click', () => {
-    const games = allSaves();
-    if (games.length === 0) {
-      toast('Nothing to reset');
-      return;
-    }
-    confirmDialog(
-      games.length === 1
-        ? 'Reset the unfinished game? Its progress goes. A best time stays.'
-        : `Reset all ${games.length} unfinished games? Their progress goes. Your best times stay.`,
-      () => {
-        ctx.history = changeHistory((history) => games.reduce((left, { id }) => discardGame(left, id), history));
-        draw();
-        toast(`${many(games.length, 'game')} reset`);
-      },
-      'Reset all',
-    );
-  });
+  const throwAll = throwAllAway(games, draw);
 
   const done = el('button', { class: 'btn wide' }, backLabel);
   done.addEventListener('click', () => ctx.leaveStats());
@@ -260,8 +244,8 @@ export function buildStats(ctx: AppContext, initial: Level, pool: Source): HTMLE
     el('div', { class: 'titlebar' }, back, el('span', { class: 'id' }, 'STATS'), home),
     totals,
     unfinishedTab,
-    unfinished,
-    resetAll,
+    unfinishedBox,
+    throwAll,
     el('p', { class: 'section-label' }, 'By level and pool'),
     levelTabs,
     sourceTabs,
