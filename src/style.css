@@ -898,6 +898,15 @@ textarea {
   color: var(--k-session-text);
 }
 
+/* A hold under way, on any of them. The gold lies over the key's own colour, or
+   nobody would see it on the two beige ones by day. It goes out as the hold goes
+   off, with the finger still down, so :active must not look the same. */
+.screen.play .controls .holding {
+  background-image: linear-gradient(var(--sel) 0 0);
+  color: var(--text);
+  opacity: 1;
+}
+
 .key.done {
   color: var(--dim);
   opacity: 0.45;

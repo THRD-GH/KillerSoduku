@@ -1,6 +1,7 @@
 import { NEW_POOL_SIZES, exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import type { KeypadSide, Settings } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
+import { holdRow } from '../kit/holds.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { backgroundRow, buttons, choice, dataRow, sections, settingRow, switchRow, updateRow } from '../kit/settings.ts';
 import { THEMES } from '../kit/theme.ts';
@@ -53,13 +54,6 @@ const SCREEN_TOGGLES: Toggle[] = [
   { key: 'keepAwake', title: 'Keep the screen awake', detail: 'While a puzzle is open.' },
 ];
 
-const HOLDS: { key: BooleanSetting; label: string }[] = [
-  { key: 'clearNeedsLongClick', label: 'Clear' },
-  { key: 'checkNeedsLongClick', label: 'Check' },
-  { key: 'hintNeedsLongClick', label: 'Hint' },
-  { key: 'undoNeedsLongClick', label: 'Undo' },
-];
-
 const HIGHLIGHTS: { key: BooleanSetting; label: string }[] = [
   { key: 'highlightPeers', label: 'Row, column and box' },
   { key: 'highlightCage', label: 'Cage' },
@@ -94,9 +88,6 @@ export function openSettings(ctx: AppContext): void {
     };
     const toggle = ({ key, title, detail }: Toggle): HTMLElement =>
       switchRow(title, detail ?? null, () => ctx.settings[key], () => flip(key));
-    /** Any number on at once, in one row in place of a row each. */
-    const several = (options: { key: BooleanSetting; label: string }[]): HTMLElement =>
-      buttons(options.map(({ key, label }) => ({ label, on: () => ctx.settings[key], press: () => flip(key) })));
 
     const poolSize = choice(POOL_SIZES, () => ctx.settings.newPoolSize, (size) => {
       ctx.settings.newPoolSize = size;
@@ -110,7 +101,7 @@ export function openSettings(ctx: AppContext): void {
         saveSettings(ctx.settings);
         ctx.applyKeypadSide();
       });
-    const highlights = several(HIGHLIGHTS);
+    const highlights = buttons(HIGHLIGHTS.map(({ key, label }) => ({ label, on: () => ctx.settings[key], press: () => flip(key) })));
     highlights.classList.add('fitted');
 
     /*
@@ -122,7 +113,16 @@ export function openSettings(ctx: AppContext): void {
       Game: [
         settingRow('New puzzles per belt', 'More adds new puzzles and keeps the ones you have.', poolSize),
         ...RULE_TOGGLES.map(toggle),
-        settingRow('Needs a hold', 'So a stray tap does nothing.', several(HOLDS)),
+        holdRow(
+          ctx.settings,
+          [
+            ['clearNeedsLongClick', 'Clear'],
+            ['checkNeedsLongClick', 'Check'],
+            ['hintNeedsLongClick', 'Hint'],
+            ['undoNeedsLongClick', 'Undo'],
+          ],
+          () => saveSettings(ctx.settings),
+        ),
         dataRow({
           app: 'killer-sudoku',
           name: 'Killer Sudoku',

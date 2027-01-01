@@ -30,6 +30,7 @@ import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
 import { clockIcon } from '../kit/icons.ts';
 import { homeIcon, thumbIcon, undoArrow } from './icons.ts';
+import { holdKey, holdLetter, type HoldKey } from '../kit/holds.ts';
 import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
 import { fireworks } from '../kit/fireworks.ts';
@@ -67,12 +68,23 @@ export class PlayScreen {
   private timerText = el('span', { class: 'digits' }, '00:00');
   private timerBox = el('div', { class: 'timer' }, this.timerText);
   private tallyBox = el('div', { class: 'tally' });
-  private undoBtn = el('button', { class: 'btn icon', 'aria-label': 'Undo', title: 'Undo' });
-  private redoBtn = el('button', { class: 'btn icon', 'aria-label': 'Redo', title: 'Redo' });
+  private undoBtn = el('button', { class: 'btn icon', 'aria-label': 'Undo' });
+  private redoBtn = el('button', { class: 'btn icon', 'aria-label': 'Redo' });
   private keys = new Map<number, HTMLButtonElement>();
   /** Undo and redo share a cell; built here so the controls can place them. */
   private undoPair = el('div', { class: 'undo-pair' });
   private titlebar = el('div', { class: 'titlebar' });
+  /** The two that have a letter on the keyboard as well. */
+  private checkKey: HoldKey = {
+    name: 'Check',
+    needsHold: () => this.ctx.settings.checkNeedsLongClick,
+    act: () => this.doCheck(),
+  };
+  private hintKey: HoldKey = {
+    name: 'Hint',
+    needsHold: () => this.ctx.settings.hintNeedsLongClick,
+    act: () => this.doHint(),
+  };
   private pauseBtn = el('button', { class: 'pause-btn', 'aria-label': 'Pause', title: 'Pause' });
   /** Where the clock and the pause button live when the bar is not holding them. */
   private actionsBox: HTMLElement | null = null;
@@ -282,15 +294,15 @@ export class PlayScreen {
         // Pressed in a hurry, like the keys and the tally below it, and Sum. The other
         // buttons are not quick: in a very low window a finger scrolls the page there.
         quick: true,
+        light: true,
       },
       keyIndex,
     );
 
-    // CLEAR now sits in the bottom row, so it carries its own gestures.
-    bindTap(clearKey, {
-      onTap: () => this.tapClear(),
-      onLong: () => this.doClear(),
-      doubleTap: false,
+    holdKey(clearKey, {
+      name: 'Clear',
+      needsHold: () => this.ctx.settings.clearNeedsLongClick,
+      act: () => this.doClear(),
       quick: true,
     });
 
@@ -301,6 +313,7 @@ export class PlayScreen {
       // wipe the running total. Holding is the only way to clear it.
       doubleTap: false,
       quick: true,
+      light: true,
     });
     bindTap(this.timerBox, {
       onTap: () => {
@@ -390,50 +403,15 @@ export class PlayScreen {
 
   private buildActions(): HTMLElement {
     const check = el('button', { class: 'btn aid' }, 'Check');
-    /*
-     * These can be set to need a hold, to stop stray taps spoiling a run. Then
-     * nothing quick sets them off, a double-tap included: that is the very
-     * rhythm a game is finished with.
-     */
-    bindTap(check, {
-      onTap: () =>
-        this.ctx.settings.checkNeedsLongClick
-          ? this.nag('Check', 'check the grid')
-          : this.doCheck(),
-      onLong: () => this.doCheck(),
-      doubleTap: false,
-    });
-
+    holdKey(check, this.checkKey);
     const hint = el('button', { class: 'btn aid' }, 'Hint');
-    bindTap(hint, {
-      onTap: () =>
-        this.ctx.settings.hintNeedsLongClick
-          ? this.nag('Hint', 'take a hint')
-          : this.doHint(),
-      onLong: () => this.doHint(),
-      doubleTap: false,
-    });
+    holdKey(hint, this.hintKey);
 
     this.undoBtn.append(undoArrow());
     this.redoBtn.append(undoArrow(true));
-    bindTap(this.undoBtn, {
-      onTap: () =>
-        this.ctx.settings.undoNeedsLongClick
-          ? this.nag('Undo', 'undo that move')
-          : this.doUndo(),
-      onLong: () => this.doUndo(),
-      doubleTap: false,
-      quick: true,
-    });
-    bindTap(this.redoBtn, {
-      onTap: () =>
-        this.ctx.settings.undoNeedsLongClick
-          ? this.nag('Redo', 'redo that move')
-          : this.doRedo(),
-      onLong: () => this.doRedo(),
-      doubleTap: false,
-      quick: true,
-    });
+    const needsHold = (): boolean => this.ctx.settings.undoNeedsLongClick;
+    holdKey(this.undoBtn, { name: 'Undo', needsHold, act: () => this.doUndo(), quick: true });
+    holdKey(this.redoBtn, { name: 'Redo', needsHold, act: () => this.doRedo(), quick: true });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 
     const sum = el('button', { class: 'btn aid' }, 'Sum');
@@ -455,15 +433,6 @@ export class PlayScreen {
   }
 
   // ------------------------------------------------------------------ input
-
-  /**
-   * One shape for every guarded button, so they read as one rule rather than
-   * four. Naming the button matters when the message appears at the bottom of
-   * the screen and the finger is somewhere else.
-   */
-  private nag(button: string, action: string): void {
-    toast(`Hold ${button} to ${action}`);
-  }
 
   private tapDigit(digit: number): void {
     if (this.game.completed) return;
@@ -516,14 +485,6 @@ export class PlayScreen {
     const tidied = this.game.forceDigit(this.game.selected, digit, this.ctx.settings);
     if (tidied > 0) toast(`Removed ${digit} from ${many(tidied, 'cell')}`);
     this.afterMove();
-  }
-
-  private tapClear(): void {
-    if (this.ctx.settings.clearNeedsLongClick) {
-      this.nag('CLEAR', 'empty a cell');
-      return;
-    }
-    this.doClear();
   }
 
   private doClear(): void {
@@ -1405,19 +1366,12 @@ export class PlayScreen {
       case 'y':
         this.doRedo();
         break;
-      /*
-       * Both count against the puzzle, so they follow the hold setting: a key
-       * cannot be held like a button, and Shift is what it has instead.
-       */
+      // Both count against the puzzle, so they follow the hold setting.
       case 'h':
-        if (e.repeat) break;
-        if (this.ctx.settings.hintNeedsLongClick && !e.shiftKey) toast('Hint needs Shift+H.');
-        else this.doHint();
+        holdLetter(e, this.hintKey);
         break;
       case 'c':
-        if (e.repeat) break;
-        if (this.ctx.settings.checkNeedsLongClick && !e.shiftKey) toast('Check needs Shift+C.');
-        else this.doCheck();
+        holdLetter(e, this.checkKey);
         break;
       case 's':
         this.openCalculator();
