@@ -1,5 +1,4 @@
 @media (max-width: 380px) {
-  .btn { font-size: 13.5px; }
   .key { font-size: 18px; padding: 9px 4px; }
 }
 
@@ -259,7 +258,6 @@
     flex: 1 1 0;
     height: auto;
   }
-
 
   /* Empty once the tally moves up into the grid. */
   .under-actions {
